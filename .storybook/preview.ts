@@ -6,11 +6,6 @@ const preview: Preview = {
 		controls: {
 			expanded: true,
 		},
-		options: {
-			storySort: {
-				order: ["Components"],
-			},
-		},
 	},
 };
 

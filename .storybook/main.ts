@@ -13,6 +13,7 @@ const config: StorybookConfig = {
 		config.base = "/udon-react/";
 		return config;
 	},
+ storySorts: [{ order: ["Components"] }],
 };
 
 export default config;

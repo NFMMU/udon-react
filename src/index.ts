@@ -1,4 +1,7 @@
 export { cn } from "./lib/cn";
+export { AppHeader } from "./components/app-header";
+export { Container } from "./components/container";
+export { Stack } from "./components/stack";
 export { Button, IconButton, Clickable, FocusRing } from "./components/button";
 export { TextField, TextArea, Checkbox, Radio, Switch, HintText, SegmentedControl } from "./components/forms";
 export { DropdownSelector, MultiSelect } from "./components/select";
@@ -7,6 +10,9 @@ export { Snackbar, Toast, Modal, LoadingSpinner } from "./components/feedback";
 export { Pagination } from "./components/nav";
 export { Icon, iconPaths } from "./components/icon";
 
+export type { AppHeaderProps, AppHeaderItem } from "./components/app-header";
+export type { ContainerProps } from "./components/container";
+export type { StackProps } from "./components/stack";
 export type { ButtonProps, IconButtonProps, ClickableProps, FocusRingProps } from "./components/button";
 export type { TextFieldProps, TextAreaProps, CheckboxProps, RadioProps, SwitchProps, HintTextProps, SegmentedControlProps } from "./components/forms";
 export type { DropdownSelectorProps, MultiSelectProps } from "./components/select";

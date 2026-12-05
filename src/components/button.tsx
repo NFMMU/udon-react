@@ -30,19 +30,36 @@ const sizes = {
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: keyof typeof sizes;
+  /** 処理中であることを示し、操作を止める。 */
+  loading?: boolean;
+  /** 処理中に表示する文言。既定は children。 */
+  loadingLabel?: React.ReactNode;
 }
 
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "primary", size = "md", className, type = "button", ...props },
+  { variant = "primary", size = "md", loading = false, loadingLabel, children, disabled, className, type = "button", ...props },
   ref,
 ) {
   return (
     <button
       ref={ref}
       type={type}
+      disabled={loading || disabled}
+      aria-busy={loading || undefined}
       className={cn(base, variants[variant], sizes[size], className)}
       {...props}
-    />
+    >
+      {loading ? (
+        <span
+          aria-hidden
+          className={cn(
+            "animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none",
+            size === "sm" ? "size-4" : "size-5",
+          )}
+        />
+      ) : null}
+      <span>{loading ? (loadingLabel ?? children) : children}</span>
+    </button>
   );
 });
 

@@ -2,7 +2,7 @@
 
 全国もちもちうどん連盟のデザインシステムを React で使うためのパッケージ。
 
-- 27 種類のコンポーネント（State プロパティ相当の `variant` / `state` を持つ）
+- 30 種類のコンポーネント（State プロパティ相当の `variant` / `state` を持つ）
 - 64 個のアイコン
 - CSS 変数ベースのデザイントークン
 - Tailwind CSS のプリセット
@@ -36,14 +36,23 @@ Tailwind v4 の場合は `tokens.css` の変数を `@theme` に取り込むか�
 ## 使い方
 
 ```tsx
-import { Button, TextField, TagItem } from "@nfmmu/udon-react";
+import { AppHeader, Button, Container, Stack, TextField, TagItem } from "@nfmmu/udon-react";
 
 export function Example() {
   return (
     <>
-      <Button variant="primary">保存する</Button>
-      <TextField label="タイトル" placeholder="入力してください" />
-      <TagItem>タグ</TagItem>
+      <AppHeader
+        title="全国もちもちうどん連盟"
+        items={[{ label: "ホーム", href: "/", current: true }, { label: "加盟店一覧", href: "/shops" }]}
+        searchPlaceholder="加盟店を検索"
+      />
+      <Container>
+        <Stack gap={24}>
+          <TextField label="タイトル" placeholder="入力してください" />
+          <Button variant="primary">保存する</Button>
+          <TagItem>タグ</TagItem>
+        </Stack>
+      </Container>
     </>
   );
 }
@@ -61,6 +70,12 @@ import { Icon } from "@nfmmu/udon-react";
 ## 状態
 
 `Button` は `variant`（primary / secondary / ghost / danger）と `disabled`、`TextField` は `invalid` / `disabled` を持つ。色だけで状態を表さないこと。
+
+処理中は `Button` の `loading` を使う。スピナーが付き、`disabled` と `aria-busy` が自動で当たる。
+
+```tsx
+<Button loading={saving} loadingLabel="保存中">保存する</Button>
+```
 
 ## デザイン原則
 
