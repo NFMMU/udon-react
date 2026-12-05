@@ -81,7 +81,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-sm rounded-[var(--udon-radius-lg)] bg-white p-6"
+        className="w-full max-w-[360px] rounded-[10px] border border-[var(--udon-line-strong)] bg-white p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id={titleId} className="font-[var(--udon-font-heading)] text-base font-bold text-[var(--udon-text)]">{title}</h2>
@@ -90,7 +90,7 @@ export function Modal({
           <button
             type="button"
             onClick={onCancel}
-            className="h-10 rounded-[var(--udon-radius-md)] border border-[var(--udon-line-strong)] px-5 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)]"
+            className="h-10 w-[90px] cursor-pointer rounded-[var(--udon-radius-md)] border border-[var(--udon-line-strong)] text-sm text-[var(--udon-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)]"
           >
             {cancelLabel}
           </button>
@@ -98,7 +98,7 @@ export function Modal({
             type="button"
             onClick={onConfirm}
             className={cn(
-              "h-10 rounded-[var(--udon-radius-md)] px-5 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
+              "h-10 w-[90px] cursor-pointer rounded-[var(--udon-radius-md)] text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
               destructive ? "bg-[var(--udon-accent)]" : "bg-[var(--udon-primary)]",
             )}
           >

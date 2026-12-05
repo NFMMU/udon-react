@@ -48,15 +48,17 @@ export function Card({ selectable, title, description, meta, className, children
     <div
       className={cn(
         "rounded-[var(--udon-radius-md)] bg-white p-5",
-        selectable ? "border-2 border-[var(--udon-primary)]" : "border border-[var(--udon-line-strong)]",
+        selectable
+          ? "cursor-pointer border-2 border-[var(--udon-primary)]"
+          : "border border-[var(--udon-line-strong)]",
         className,
       )}
       {...props}
     >
       {title ? <h3 className="font-[var(--udon-font-heading)] text-base font-bold text-[var(--udon-text)]">{title}</h3> : null}
-      {description ? <p className="mt-2 text-sm leading-relaxed text-[var(--udon-muted)]">{description}</p> : null}
+      {description ? <p className="mt-2 text-[13px] leading-relaxed text-[var(--udon-muted)]">{description}</p> : null}
       {children}
-      {meta ? <p className="mt-6 text-xs text-[var(--udon-muted)]">{meta}</p> : null}
+      {meta ? <p className="mt-6 text-[11px] text-[var(--udon-muted)]">{meta}</p> : null}
     </div>
   );
 }
@@ -77,7 +79,7 @@ export const ListItem = React.forwardRef<HTMLButtonElement, ListItemProps>(funct
       type={type}
       aria-current={selected || undefined}
       className={cn(
-        "flex w-full items-center gap-3 rounded-[var(--udon-radius-sm)] px-3 py-2 text-left",
+        "flex w-full cursor-pointer items-center gap-3 rounded-[6px] px-3 py-2 text-left transition-colors",
         selected ? "bg-[var(--udon-panel)]" : "hover:bg-[var(--udon-panel)]/50",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)]",
         className,
@@ -87,7 +89,7 @@ export const ListItem = React.forwardRef<HTMLButtonElement, ListItemProps>(funct
       <span className="size-10 shrink-0 rounded-full bg-[var(--udon-secondary)]" aria-hidden />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-bold text-[var(--udon-text)]">{title}</span>
-        {description ? <span className="block truncate text-xs text-[var(--udon-muted)]">{description}</span> : null}
+        {description ? <span className="block truncate text-[11px] text-[var(--udon-muted)]">{description}</span> : null}
       </span>
       <span aria-hidden className="text-[var(--udon-muted)]">›</span>
     </button>
@@ -191,13 +193,56 @@ export interface CarouselProps {
 }
 
 export function Carousel({ items, label = "カルーセル" }: CarouselProps) {
+  const count = items.length;
+  const [index, setIndex] = React.useState(0);
+  const go = (next: number) => setIndex(Math.max(0, Math.min(count - 1, next)));
+
+  const arrow =
+    "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--udon-line-strong)] bg-white text-lg text-[var(--udon-text)] transition-colors hover:bg-[var(--udon-panel)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] disabled:cursor-not-allowed disabled:opacity-40";
+
   return (
-    <div role="region" aria-label={label} className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
-      {items.map((item, i) => (
-        <div key={i} className="w-64 shrink-0 snap-start rounded-[var(--udon-radius-md)] bg-[var(--udon-panel)] p-4">
-          {item}
+    <div role="region" aria-label={label} className="w-full">
+      <div className="flex items-center gap-3">
+        <button type="button" aria-label="前の項目" onClick={() => go(index - 1)} disabled={index === 0} className={arrow}>
+          ‹
+        </button>
+        <div className="min-w-0 flex-1 overflow-hidden">
+          <div
+            className="flex transition-transform duration-300"
+            style={{ transform: `translateX(-${index * 100}%)` }}
+          >
+            {items.map((item, i) => (
+              <div key={i} className="w-full shrink-0 px-1">
+                <div className="rounded-[var(--udon-radius-md)] bg-[var(--udon-panel)] p-4">{item}</div>
+              </div>
+            ))}
+          </div>
         </div>
-      ))}
+        <button
+          type="button"
+          aria-label="次の項目"
+          onClick={() => go(index + 1)}
+          disabled={index === count - 1}
+          className={arrow}
+        >
+          ›
+        </button>
+      </div>
+      <div className="mt-3 flex justify-center gap-2">
+        {items.map((_, i) => (
+          <button
+            key={i}
+            type="button"
+            aria-label={`${i + 1} 番目`}
+            aria-current={i === index}
+            onClick={() => setIndex(i)}
+            className={cn(
+              "h-2 w-6 cursor-pointer rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)]",
+              i === index ? "bg-[var(--udon-primary)]" : "bg-[var(--udon-line-strong)]",
+            )}
+          />
+        ))}
+      </div>
     </div>
   );
 }

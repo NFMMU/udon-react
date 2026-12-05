@@ -105,18 +105,32 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
   ref,
 ) {
   return (
-    <label className="inline-flex items-center gap-3 text-base text-[var(--udon-text)]">
-      <input
-        ref={ref}
-        type="checkbox"
-        className={cn(
-          "size-6 appearance-none rounded-[4px] border-2 border-[var(--udon-line-strong)] bg-transparent",
-          "checked:border-[var(--udon-primary)] checked:bg-[var(--udon-primary)]",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
-          className,
-        )}
-        {...props}
-      />
+    <label className="inline-flex cursor-pointer items-center gap-3 text-base text-[var(--udon-text)]">
+      <span className="relative inline-flex size-6 shrink-0">
+        <input
+          ref={ref}
+          type="checkbox"
+          className={cn(
+            "peer size-6 cursor-pointer appearance-none rounded-[4px] border-2 border-[var(--udon-line-strong)] bg-transparent",
+            "checked:border-[var(--udon-accent)]",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
+            className,
+          )}
+          {...props}
+        />
+        <svg
+          viewBox="0 0 24 24"
+          aria-hidden
+          className="pointer-events-none absolute inset-0 m-auto size-4 text-[var(--udon-accent)] opacity-0 peer-checked:opacity-100"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M4 12 L10 18 L20 6" />
+        </svg>
+      </span>
       <span>{label}</span>
     </label>
   );
@@ -131,14 +145,14 @@ export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(function Rad
   ref,
 ) {
   return (
-    <label className="inline-flex items-center gap-3 text-base text-[var(--udon-text)]">
+    <label className="inline-flex cursor-pointer items-center gap-3 text-base text-[var(--udon-muted)]">
       <input
         ref={ref}
         type="radio"
         className={cn(
-          "size-6 appearance-none rounded-full border-2 border-[var(--udon-line-strong)] bg-transparent",
-          "checked:border-[var(--udon-primary)]",
-          "checked:bg-[radial-gradient(circle,var(--udon-primary)_40%,transparent_45%)]",
+          "size-6 cursor-pointer appearance-none rounded-full border-2 border-[var(--udon-line-strong)] bg-transparent",
+          "checked:border-[var(--udon-accent)]",
+          "checked:bg-[radial-gradient(circle,var(--udon-accent)_45%,transparent_50%)]",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
           className,
         )}
@@ -158,14 +172,14 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(function S
   ref,
 ) {
   return (
-    <label className="inline-flex items-center gap-3 text-base text-[var(--udon-text)]">
+    <label className="inline-flex cursor-pointer items-center gap-3 text-base text-[var(--udon-muted)]">
       <span className="relative inline-flex">
         <input
           ref={ref}
           type="checkbox"
           role="switch"
           className={cn(
-            "peer size-14 h-8 appearance-none rounded-full bg-[var(--udon-line-strong)] transition-colors",
+            "peer size-14 h-8 appearance-none rounded-full bg-[var(--udon-surface)] transition-colors cursor-pointer",
             "checked:bg-[var(--udon-primary)]",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
             className,
@@ -218,7 +232,7 @@ export function SegmentedControl({ options, value, onChange, size = "md", disabl
     <div
       role="tablist"
       className={cn(
-        "inline-flex rounded-[var(--udon-radius-md)] bg-[var(--udon-panel)] p-1",
+        "inline-flex rounded-[var(--udon-radius-md)] bg-[var(--udon-surface)] p-1",
         disabled && "opacity-60",
       )}
     >
@@ -231,11 +245,13 @@ export function SegmentedControl({ options, value, onChange, size = "md", disabl
           disabled={disabled}
           onClick={() => onChange?.(option)}
           className={cn(
-            "rounded-[var(--udon-radius-sm)] px-5 font-[var(--udon-font-heading)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)]",
+            "rounded-[var(--udon-radius-sm)] px-5 font-[var(--udon-font-heading)] transition-colors cursor-pointer",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)]",
             size === "sm" ? "h-8 text-xs" : "h-10 text-sm",
             option === value
-              ? "bg-white font-bold text-[var(--udon-text)] shadow-[var(--udon-shadow-sm)]"
-              : "text-[var(--udon-muted)]",
+              ? "border border-[var(--udon-line-strong)] bg-[var(--udon-bg)] font-bold text-[var(--udon-muted)]"
+              : "border border-transparent text-[var(--udon-muted)] hover:text-[var(--udon-text)]",
+            disabled && "cursor-not-allowed",
           )}
         >
           {option}

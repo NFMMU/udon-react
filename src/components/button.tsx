@@ -5,7 +5,7 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const base =
   "inline-flex items-center justify-center gap-2 rounded-[var(--udon-radius-md)] " +
-  "font-[var(--udon-font-heading)] font-bold leading-none transition-colors " +
+  "font-[var(--udon-font-heading)] font-bold leading-none transition-colors cursor-pointer " +
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2 " +
   "ring-offset-[var(--udon-bg)] disabled:cursor-not-allowed";
 
@@ -62,12 +62,12 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(f
       aria-label={label}
       aria-pressed={active}
       className={cn(
-        "inline-flex size-14 items-center justify-center rounded-[var(--udon-radius-md)]",
+        "inline-flex size-14 shrink-0 items-center justify-center rounded-[var(--udon-radius-md)] transition-colors cursor-pointer",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
         active
           ? "bg-[var(--udon-primary)] text-white"
-          : "border-2 border-[var(--udon-primary)] text-[var(--udon-primary)]",
-        "disabled:border-transparent disabled:bg-[var(--udon-panel)] disabled:text-[var(--udon-muted)]",
+          : "bg-[var(--udon-surface)] text-[var(--udon-muted)] hover:bg-[var(--udon-panel)]",
+        "disabled:bg-[var(--udon-panel)] disabled:text-[var(--udon-muted)]",
         className,
       )}
       {...props}
@@ -86,9 +86,9 @@ export const Clickable = React.forwardRef<HTMLButtonElement, ClickableProps>(fun
       ref={ref}
       type={type}
       className={cn(
-        "inline-flex items-center gap-1 font-bold text-[var(--udon-primary)] underline-offset-4",
+        "inline-flex items-center gap-1 font-bold text-[var(--udon-primary)] underline-offset-4 cursor-pointer",
         "hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
-        "disabled:text-[var(--udon-muted)] disabled:no-underline",
+        "disabled:text-[var(--udon-muted)] disabled:no-underline disabled:cursor-not-allowed",
         className,
       )}
       {...props}
