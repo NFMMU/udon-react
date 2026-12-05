@@ -13,7 +13,19 @@
 npm install @nfmmu/udon-react
 ```
 
-トークンを読み込む（Tailwind を使わない場合も必要）。
+## 導入（Tailwind 不要）
+
+ビルド済みの CSS を 1 行読み込むだけで使えます。Tailwind の設定は不要です。
+
+```ts
+import "@nfmmu/udon-react/styles.css";
+```
+
+この CSS にはトークン（CSS 変数）と、コンポーネントが使うユーティリティがすべて含まれています。
+
+## トークンのみ読み込む
+
+Tailwind を使う場合や、CSS 変数だけ必要なときはこちらを使います。
 
 ```ts
 import "@nfmmu/udon-react/tokens.css";

@@ -18,6 +18,7 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./styles.css": "./dist/styles.css",
     "./tokens.css": "./dist/tokens.css",
     "./tailwind-preset": {
       "types": "./dist/tailwind-preset.d.ts",
@@ -25,7 +26,7 @@
     }
   },
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && tailwindcss -i ./src/styles.css -o ./dist/styles.css --minify",
     "dev": "tsup --watch",
     "typecheck": "tsc --noEmit",
     "storybook": "storybook dev -p 6006",
@@ -43,6 +44,7 @@
     "@types/react-dom": "^18.3.0",
     "autoprefixer": "^10.7.1",
     "postcss": "^8.5.34",
+    "postcss-import": "^16.2.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "storybook": "^11.0.2",
