@@ -18,8 +18,9 @@ export function Pagination({ page, totalPages, onChange, size = "md", disabled }
   }, [page, totalPages]);
 
   const cell =
-    "inline-flex items-center justify-center rounded-[var(--udon-radius-sm)] border text-sm " +
+    "inline-flex cursor-pointer items-center justify-center rounded-[6px] border text-sm transition-colors " +
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] " +
+    "disabled:cursor-not-allowed " +
     (size === "sm" ? "size-8 text-xs" : "size-10");
 
   return (
