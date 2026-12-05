@@ -1,3 +1,4 @@
+import * as React from "react";
 import type { Meta, StoryObj } from "storybook";
 import { TagItem } from "./display";
 
@@ -11,5 +12,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Primary: Story = {
-	args: { children: "タグ" },
+	// 削除を state で持つことで、× で消える。
+	render: (args) => {
+		const [removed, setRemoved] = React.useState(false);
+		if (removed) return <span className="text-sm text-[var(--udon-muted)]">削除しました</span>;
+		return <TagItem {...args} onRemove={() => setRemoved(true)} />;
+	},
+	args: {
+		children: "タグ",
+	},
 };

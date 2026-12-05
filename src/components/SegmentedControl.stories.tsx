@@ -1,3 +1,4 @@
+import * as React from "react";
 import type { Meta, StoryObj } from "storybook";
 import { SegmentedControl } from "./forms";
 
@@ -11,5 +12,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Primary: Story = {
-	args: { options: ["すべて", "公開", "下書き"], value: "すべて" },
+	// 選択を state で持つことで、クリックで切り替わる。
+	render: (args) => {
+		const [value, setValue] = React.useState(args.value);
+		return <SegmentedControl {...args} value={value} onChange={setValue} />;
+	},
+	args: {
+		options: ["すべて", "公開", "下書き"],
+		value: "すべて",
+	},
 };

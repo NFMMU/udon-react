@@ -1,3 +1,4 @@
+import * as React from "react";
 import type { Meta, StoryObj } from "storybook";
 import { Pagination } from "./nav";
 
@@ -11,5 +12,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Primary: Story = {
-	args: { page: 1, totalPages: 5 },
+	// ページを state で持つことで、クリックで移動する。
+	render: (args) => {
+		const [page, setPage] = React.useState(args.page);
+		return <Pagination {...args} page={page} onChange={setPage} />;
+	},
+	args: {
+		page: 1,
+		totalPages: 5,
+	},
 };

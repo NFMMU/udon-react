@@ -1,3 +1,4 @@
+import * as React from "react";
 import type { Meta, StoryObj } from "storybook";
 import { MultiSelect } from "./select";
 
@@ -11,5 +12,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Primary: Story = {
-	args: { options: ["A", "B"], values: [] },
+	// 選択を state で持つことで、クリックで切り替わる。
+	render: (args) => {
+		const [values, setValues] = React.useState(args.values);
+		return <MultiSelect {...args} values={values} onChange={setValues} />;
+	},
+	args: {
+		options: ["A", "B"],
+		values: [],
+	},
 };
