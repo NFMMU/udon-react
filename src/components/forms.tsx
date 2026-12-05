@@ -172,7 +172,12 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(function S
   ref,
 ) {
   return (
-    <label className="inline-flex cursor-pointer items-center gap-3 text-base text-[var(--udon-muted)]">
+    <label
+      className={cn(
+        "inline-flex items-center gap-3 text-base text-[var(--udon-muted)]",
+        props.disabled ? "cursor-not-allowed" : "cursor-pointer",
+      )}
+    >
       <span className="relative inline-flex">
         <input
           ref={ref}
@@ -181,12 +186,13 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(function S
           className={cn(
             "peer size-14 h-8 appearance-none rounded-full bg-[var(--udon-surface)] transition-colors cursor-pointer",
             "checked:bg-[var(--udon-primary)]",
+            "disabled:cursor-not-allowed disabled:bg-[var(--udon-panel)]",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
             className,
           )}
           {...props}
         />
-        <span className="pointer-events-none absolute top-1 left-1 size-6 rounded-full bg-white transition-transform peer-checked:translate-x-6" />
+        <span className="pointer-events-none absolute top-1 left-1 size-6 rounded-full bg-white transition-transform peer-checked:translate-x-6 peer-disabled:bg-[var(--udon-line-strong)]" />
       </span>
       {label ? <span>{label}</span> : null}
     </label>

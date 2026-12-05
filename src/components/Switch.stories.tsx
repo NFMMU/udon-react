@@ -11,5 +11,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Primary: Story = {
-	args: { label: "有効" },
+	// off と disabled を並べて、見た目の違いが分かるようにする。
+	render: (args) => (
+		<div className="flex flex-col gap-4">
+			<Switch {...args} label="オン" defaultChecked />
+			<Switch {...args} label="オフ" />
+			<Switch {...args} label="無効（オフ）" disabled />
+			<Switch {...args} label="無効（オン）" disabled defaultChecked />
+		</div>
+	),
+	args: {},
 };
