@@ -1,7 +1,9 @@
 name: npm-publish
 
 on:
-  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
 
 permissions:
   contents: read
@@ -25,4 +27,5 @@ jobs:
 
       - run: npm run build
 
-      - run: npm publish --access public --provenance
+      # プレリリース（v0.1.2-rc.0 など）は rc タグ、安定版は latest として公開する。
+      - run: npm publish --access public --provenance --tag ${{ contains(github.ref_name, '-') && 'rc' || 'latest' }}
