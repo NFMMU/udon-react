@@ -21,3 +21,10 @@ export const Primary: Story = {
 		searchPlaceholder: "加盟店を検索",
 	},
 };
+
+export const WithIcon: Story = {
+	args: {
+		title: "全国もちもちうどん連盟",
+		icon: "う",
+	},
+};

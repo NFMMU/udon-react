@@ -13,6 +13,8 @@ export interface AppHeaderProps extends Omit<React.HTMLAttributes<HTMLElement>, 
   title: string;
   /** サイト名のリンク先。既定は "/"。 */
   href?: string;
+  /** サイト名の左に置くマーク。既定は `null`（非表示）。 */
+  icon?: React.ReactNode;
   /** メインメニューの項目。 */
   items?: AppHeaderItem[];
   /** 検索欄のヒント。検索欄を出すかどうかの判定にも使う。 */
@@ -31,6 +33,7 @@ const linkBase =
 export function AppHeader({
   title,
   href = "/",
+  icon = null,
   items,
   searchPlaceholder,
   onSearch,
@@ -49,12 +52,14 @@ export function AppHeader({
           href={href}
           className="inline-flex shrink-0 items-center gap-2 rounded-[var(--udon-radius-sm)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)]"
         >
-          <span
-            aria-hidden
-            className="grid size-8 place-items-center rounded-[var(--udon-radius-sm)] bg-[var(--udon-primary)] font-[var(--udon-font-heading)] text-sm font-bold text-white"
-          >
-            う
-          </span>
+          {icon === null ? null : (
+            <span
+              aria-hidden
+              className="grid size-8 place-items-center rounded-[var(--udon-radius-sm)] bg-[var(--udon-primary)] font-[var(--udon-font-heading)] text-sm font-bold text-white"
+            >
+              {icon}
+            </span>
+          )}
           <span className="font-[var(--udon-font-heading)] text-base font-bold text-[var(--udon-text)]">{title}</span>
         </a>
 
