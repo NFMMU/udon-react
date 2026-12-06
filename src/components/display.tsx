@@ -8,18 +8,28 @@ export interface TagItemProps extends React.HTMLAttributes<HTMLSpanElement> {
   removeLabel?: string;
 }
 
-export function TagItem({ active, size = "md", onRemove, removeLabel = "外す", className, children, ...props }: TagItemProps) {
+export function TagItem({
+  active,
+  size = "md",
+  onRemove,
+  removeLabel = "外す",
+  className,
+  children,
+  ...props
+}: TagItemProps) {
   return (
     <span
       className={cn(
         "inline-flex items-center gap-2 rounded-full",
         size === "sm" ? "h-6 px-3 text-xs" : "h-8 px-4 text-sm",
-        active ? "bg-[var(--udon-primary)] text-white" : "bg-[var(--udon-secondary)] text-[var(--udon-text)]",
+        active
+          ? "bg-[var(--udon-primary)] text-white"
+          : "bg-[var(--udon-secondary)] text-[var(--udon-text)]",
         className,
       )}
       {...props}
     >
-      <span className="truncate">{children}</span>
+      <span className="truncate flex flex-row">{children}</span>
       {onRemove ? (
         <button
           type="button"
@@ -27,7 +37,14 @@ export function TagItem({ active, size = "md", onRemove, removeLabel = "外す",
           onClick={onRemove}
           className="inline-flex size-4 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)]"
         >
-          <svg viewBox="0 0 24 24" className="size-3" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+          <svg
+            viewBox="0 0 24 24"
+            className="size-3"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          >
             <path d="M6 6l12 12M18 6L6 18" />
           </svg>
         </button>
@@ -36,14 +53,25 @@ export function TagItem({ active, size = "md", onRemove, removeLabel = "外す",
   );
 }
 
-export interface CardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
+export interface CardProps extends Omit<
+  React.HTMLAttributes<HTMLDivElement>,
+  "title"
+> {
   selectable?: boolean;
   title?: React.ReactNode;
   description?: React.ReactNode;
   meta?: React.ReactNode;
 }
 
-export function Card({ selectable, title, description, meta, className, children, ...props }: CardProps) {
+export function Card({
+  selectable,
+  title,
+  description,
+  meta,
+  className,
+  children,
+  ...props
+}: CardProps) {
   return (
     <div
       className={cn(
@@ -55,46 +83,74 @@ export function Card({ selectable, title, description, meta, className, children
       )}
       {...props}
     >
-      {title ? <h3 className="font-[var(--udon-font-heading)] text-base font-bold text-[var(--udon-text)]">{title}</h3> : null}
-      {description ? <p className="mt-2 text-[13px] leading-relaxed text-[var(--udon-muted)]">{description}</p> : null}
+      {title ? (
+        <h3 className="font-[var(--udon-font-heading)] text-base font-bold text-[var(--udon-text)]">
+          {title}
+        </h3>
+      ) : null}
+      {description ? (
+        <p className="mt-2 text-[13px] leading-relaxed text-[var(--udon-muted)]">
+          {description}
+        </p>
+      ) : null}
       {children}
-      {meta ? <p className="mt-6 text-[11px] text-[var(--udon-muted)]">{meta}</p> : null}
+      {meta ? (
+        <p className="mt-6 text-[11px] text-[var(--udon-muted)]">{meta}</p>
+      ) : null}
     </div>
   );
 }
 
-export interface ListItemProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "title"> {
+export interface ListItemProps extends Omit<
+  React.ButtonHTMLAttributes<HTMLButtonElement>,
+  "title"
+> {
   title: React.ReactNode;
   description?: React.ReactNode;
   selected?: boolean;
 }
 
-export const ListItem = React.forwardRef<HTMLButtonElement, ListItemProps>(function ListItem(
-  { title, description, selected, className, type = "button", ...props },
-  ref,
-) {
-  return (
-    <button
-      ref={ref}
-      type={type}
-      aria-current={selected || undefined}
-      className={cn(
-        "flex w-full cursor-pointer items-center gap-3 rounded-[6px] px-3 py-2 text-left transition-colors",
-        selected ? "bg-[var(--udon-panel)]" : "hover:bg-[var(--udon-panel)]/50",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)]",
-        className,
-      )}
-      {...props}
-    >
-      <span className="size-10 shrink-0 rounded-full bg-[var(--udon-secondary)]" aria-hidden />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-bold text-[var(--udon-text)]">{title}</span>
-        {description ? <span className="block truncate text-[11px] text-[var(--udon-muted)]">{description}</span> : null}
-      </span>
-      <span aria-hidden className="text-[var(--udon-muted)]">›</span>
-    </button>
-  );
-});
+export const ListItem = React.forwardRef<HTMLButtonElement, ListItemProps>(
+  function ListItem(
+    { title, description, selected, className, type = "button", ...props },
+    ref,
+  ) {
+    return (
+      <button
+        ref={ref}
+        type={type}
+        aria-current={selected || undefined}
+        className={cn(
+          "flex w-full cursor-pointer items-center gap-3 rounded-[6px] px-3 py-2 text-left transition-colors",
+          selected
+            ? "bg-[var(--udon-panel)]"
+            : "hover:bg-[var(--udon-panel)]/50",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)]",
+          className,
+        )}
+        {...props}
+      >
+        <span
+          className="size-10 shrink-0 rounded-full bg-[var(--udon-secondary)]"
+          aria-hidden
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-bold text-[var(--udon-text)]">
+            {title}
+          </span>
+          {description ? (
+            <span className="block truncate text-[11px] text-[var(--udon-muted)]">
+              {description}
+            </span>
+          ) : null}
+        </span>
+        <span aria-hidden className="text-[var(--udon-muted)]">
+          ›
+        </span>
+      </button>
+    );
+  },
+);
 
 export interface AvatarProps extends React.HTMLAttributes<HTMLSpanElement> {
   name: string;
@@ -102,7 +158,13 @@ export interface AvatarProps extends React.HTMLAttributes<HTMLSpanElement> {
   badge?: boolean;
 }
 
-export function Avatar({ name, size = "md", badge, className, ...props }: AvatarProps) {
+export function Avatar({
+  name,
+  size = "md",
+  badge,
+  className,
+  ...props
+}: AvatarProps) {
   const initial = name.trim().slice(0, 1);
   return (
     <span className={cn("relative inline-flex", className)} {...props}>
@@ -117,7 +179,10 @@ export function Avatar({ name, size = "md", badge, className, ...props }: Avatar
       </span>
       <span className="sr-only">{name}</span>
       {badge ? (
-        <span className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-white bg-[var(--udon-success)]" aria-hidden />
+        <span
+          className="absolute right-0 bottom-0 size-3 rounded-full border-2 border-white bg-[var(--udon-success)]"
+          aria-hidden
+        />
       ) : null}
     </span>
   );
@@ -134,9 +199,20 @@ export function Breadcrumb({ items }: BreadcrumbProps) {
         {items.map((item, i) => (
           <li key={`${item.label}-${i}`} className="flex items-center gap-2">
             {item.href ? (
-              <a href={item.href} className="underline-offset-2 hover:underline">{item.label}</a>
+              <a
+                href={item.href}
+                className="underline-offset-2 hover:underline"
+              >
+                {item.label}
+              </a>
             ) : (
-              <span className={cn(i === items.length - 1 && "font-bold text-[var(--udon-text)]")}>{item.label}</span>
+              <span
+                className={cn(
+                  i === items.length - 1 && "font-bold text-[var(--udon-text)]",
+                )}
+              >
+                {item.label}
+              </span>
             )}
             {i < items.length - 1 ? <span aria-hidden>›</span> : null}
           </li>
@@ -171,14 +247,26 @@ export interface TextEllipsisProps extends React.HTMLAttributes<HTMLParagraphEle
   lines?: 1 | 2 | 3;
 }
 
-export function TextEllipsis({ lines = 1, className, children, ...props }: TextEllipsisProps) {
+export function TextEllipsis({
+  lines = 1,
+  className,
+  children,
+  ...props
+}: TextEllipsisProps) {
   return (
     <p
-      className={cn("overflow-hidden text-sm text-[var(--udon-text)]", className)}
+      className={cn(
+        "overflow-hidden text-sm text-[var(--udon-text)]",
+        className,
+      )}
       style={
         lines === 1
           ? { whiteSpace: "nowrap", textOverflow: "ellipsis" }
-          : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: lines }
+          : {
+              display: "-webkit-box",
+              WebkitBoxOrient: "vertical",
+              WebkitLineClamp: lines,
+            }
       }
       {...props}
     >
@@ -203,7 +291,13 @@ export function Carousel({ items, label = "カルーセル" }: CarouselProps) {
   return (
     <div role="region" aria-label={label} className="w-full">
       <div className="flex items-center gap-3">
-        <button type="button" aria-label="前の項目" onClick={() => go(index - 1)} disabled={index === 0} className={arrow}>
+        <button
+          type="button"
+          aria-label="前の項目"
+          onClick={() => go(index - 1)}
+          disabled={index === 0}
+          className={arrow}
+        >
           ‹
         </button>
         <div className="min-w-0 flex-1 overflow-hidden">
@@ -213,7 +307,9 @@ export function Carousel({ items, label = "カルーセル" }: CarouselProps) {
           >
             {items.map((item, i) => (
               <div key={i} className="w-full shrink-0 px-1">
-                <div className="rounded-[var(--udon-radius-md)] bg-[var(--udon-panel)] p-4">{item}</div>
+                <div className="rounded-[var(--udon-radius-md)] bg-[var(--udon-panel)] p-4">
+                  {item}
+                </div>
               </div>
             ))}
           </div>
@@ -238,7 +334,9 @@ export function Carousel({ items, label = "カルーセル" }: CarouselProps) {
             onClick={() => setIndex(i)}
             className={cn(
               "h-2 w-6 cursor-pointer rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)]",
-              i === index ? "bg-[var(--udon-primary)]" : "bg-[var(--udon-line-strong)]",
+              i === index
+                ? "bg-[var(--udon-primary)]"
+                : "bg-[var(--udon-line-strong)]",
             )}
           />
         ))}
