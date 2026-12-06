@@ -23,8 +23,8 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes = {
-  md: "h-14 px-6 text-base",
-  sm: "h-10 px-4 text-sm",
+  md: "h-12 px-6 text-base",
+  sm: "h-8 px-4 text-sm",
 } as const;
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -36,82 +36,95 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   loadingLabel?: React.ReactNode;
 }
 
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "primary", size = "md", loading = false, loadingLabel, children, disabled, className, type = "button", ...props },
-  ref,
-) {
-  return (
-    <button
-      ref={ref}
-      type={type}
-      disabled={loading || disabled}
-      aria-busy={loading || undefined}
-      className={cn(base, variants[variant], sizes[size], className)}
-      {...props}
-    >
-      {loading ? (
-        <span
-          aria-hidden
-          className={cn(
-            "animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none",
-            size === "sm" ? "size-4" : "size-5",
-          )}
-        />
-      ) : null}
-      <span>{loading ? (loadingLabel ?? children) : children}</span>
-    </button>
-  );
-});
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  function Button(
+    {
+      variant = "primary",
+      size = "md",
+      loading = false,
+      loadingLabel,
+      children,
+      disabled,
+      className,
+      type = "button",
+      ...props
+    },
+    ref,
+  ) {
+    return (
+      <button
+        ref={ref}
+        type={type}
+        disabled={loading || disabled}
+        aria-busy={loading || undefined}
+        className={cn(base, variants[variant], sizes[size], className)}
+        {...props}
+      >
+        {loading ? (
+          <span
+            aria-hidden
+            className={cn(
+              "animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none",
+              size === "sm" ? "size-4" : "size-5",
+            )}
+          />
+        ) : null}
+        <span>{loading ? (loadingLabel ?? children) : children}</span>
+      </button>
+    );
+  },
+);
 
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   label: string;
   active?: boolean;
 }
 
-export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { label, active = false, className, type = "button", ...props },
-  ref,
-) {
-  return (
-    <button
-      ref={ref}
-      type={type}
-      aria-label={label}
-      aria-pressed={active}
-      className={cn(
-        "inline-flex size-14 shrink-0 items-center justify-center rounded-[var(--udon-radius-md)] transition-colors cursor-pointer",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
-        active
-          ? "bg-[var(--udon-primary)] text-white"
-          : "bg-[var(--udon-surface)] text-[var(--udon-muted)] hover:bg-[var(--udon-panel)]",
-        "disabled:bg-[var(--udon-panel)] disabled:text-[var(--udon-muted)]",
-        className,
-      )}
-      {...props}
-    />
-  );
-});
+export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
+  function IconButton(
+    { label, active = false, className, type = "button", ...props },
+    ref,
+  ) {
+    return (
+      <button
+        ref={ref}
+        type={type}
+        aria-label={label}
+        aria-pressed={active}
+        className={cn(
+          "inline-flex size-14 shrink-0 items-center justify-center rounded-[var(--udon-radius-md)] transition-colors cursor-pointer",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
+          active
+            ? "bg-[var(--udon-primary)] text-white"
+            : "bg-[var(--udon-surface)] text-[var(--udon-muted)] hover:bg-[var(--udon-panel)]",
+          "disabled:bg-[var(--udon-panel)] disabled:text-[var(--udon-muted)]",
+          className,
+        )}
+        {...props}
+      />
+    );
+  },
+);
 
 export interface ClickableProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {}
 
-export const Clickable = React.forwardRef<HTMLButtonElement, ClickableProps>(function Clickable(
-  { className, type = "button", ...props },
-  ref,
-) {
-  return (
-    <button
-      ref={ref}
-      type={type}
-      className={cn(
-        "inline-flex items-center gap-1 font-bold text-[var(--udon-primary)] underline-offset-4 cursor-pointer",
-        "hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
-        "disabled:text-[var(--udon-muted)] disabled:no-underline disabled:cursor-not-allowed",
-        className,
-      )}
-      {...props}
-    />
-  );
-});
+export const Clickable = React.forwardRef<HTMLButtonElement, ClickableProps>(
+  function Clickable({ className, type = "button", ...props }, ref) {
+    return (
+      <button
+        ref={ref}
+        type={type}
+        className={cn(
+          "inline-flex items-center gap-1 font-bold text-[var(--udon-primary)] underline-offset-4 cursor-pointer",
+          "hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
+          "disabled:text-[var(--udon-muted)] disabled:no-underline disabled:cursor-not-allowed",
+          className,
+        )}
+        {...props}
+      />
+    );
+  },
+);
 
 export interface FocusRingProps extends React.HTMLAttributes<HTMLSpanElement> {}
 
