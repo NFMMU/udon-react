@@ -1,6 +1,6 @@
 {
   "name": "@nfmmu/udon-react",
-  "version": "0.2.0-rc.2",
+  "version": "0.2.0-rc.3",
   "description": "全国もちもちうどん連盟のデザインシステム React コンポーネント",
   "license": "MIT",
   "type": "module",
