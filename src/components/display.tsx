@@ -29,7 +29,9 @@ export function TagItem({
       )}
       {...props}
     >
-      <span className="truncate flex flex-row">{children}</span>
+      <span className="truncate flex flex-row justify-center align-center text-center items-center">
+        {children}
+      </span>
       {onRemove ? (
         <button
           type="button"
