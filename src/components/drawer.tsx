@@ -101,7 +101,7 @@ export function DrawerContent({
       "div",
       {
         className: cn(
-          "fixed inset-y-0 z-50 flex flex-col max-w-full w-[75%] shadow-lg ring-1 ring-black ring-opacity-5 transition-transform duration-300 ease-in-out",
+          "fixed inset-y-0 z-50 flex flex-col w-[90vw] max-w-[420px] shadow-lg ring-1 ring-black ring-opacity-5 transition-transform duration-300 ease-in-out",
           side === "right" ? "right-0" : "left-0",
           side === "right" && !open ? "translate-x-full" : side === "left" && !open ? "-translate-x-full" : "translate-x-0",
           className,

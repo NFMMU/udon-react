@@ -206,7 +206,7 @@ export function Tooltip({ label, children }: TooltipProps) {
       <span
         role="tooltip"
         id={id}
-        className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2 invisible whitespace-nowrap rounded-md border border-input bg-popover text-popover-foreground px-3 py-1.5 text-sm opacity-0 transition-opacity duration-100 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+        className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2 invisible whitespace-nowrap rounded-md border border-input bg-popover text-popover-foreground px-3 py-1.5 text-sm opacity-0 transition-opacity duration-100 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 hover:visible hover:opacity-100"
       >
         {label}
       </span>
