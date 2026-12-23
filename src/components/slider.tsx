@@ -119,7 +119,7 @@ export function Slider({
         style={{ transform: `scaleX(${percentage / 100})`, transformOrigin: "left" }}
       />
       <div
-        className="relative -left-1 size-4 rounded-full border border-ring bg-background shadow ring-offset-background"
+        className="relative -left-2 size-4 rounded-full border border-ring bg-background shadow ring-offset-background"
         style={{ left: `${percentage}%` }}
       />
     </div>
