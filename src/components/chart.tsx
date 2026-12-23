@@ -37,8 +37,8 @@ export function Chart({
     if (!Number.isFinite(v)) return String(v);
     if (v === 0) return "0";
     const abs = Math.abs(v);
-    // 極小値（1e-10 未満）は指数表記で有効桁数を保持
-    if (abs < 1e-10) return v.toExponential(4);
+    // 極小値（1e-6 未満）は指数表記で有効桁数を保持し、固定小数点での桁損失を防ぐ
+    if (abs < 1e-6) return v.toExponential(4);
     return v.toPrecision(15).replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
   };
   const labelLeft = Math.max(40, String(Math.max(maxValue, 0)).length * 6 + 12);
