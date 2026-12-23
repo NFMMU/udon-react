@@ -27,15 +27,15 @@ function captureOverflow(el: HTMLElement): SavedOverflow {
     overflowX: el.style.overflowX,
     overflowY: el.style.overflowY,
     overflowPriority: el.style.getPropertyPriority("overflow"),
-    overflowXPriority: el.style.getPropertyPriority("overflowX"),
-    overflowYPriority: el.style.getPropertyPriority("overflowY"),
+    overflowXPriority: el.style.getPropertyPriority("overflow-x"),
+    overflowYPriority: el.style.getPropertyPriority("overflow-y"),
   };
 }
 
 function restoreOverflow(el: HTMLElement, saved: SavedOverflow) {
   el.style.setProperty("overflow", saved.overflow, saved.overflowPriority);
-  el.style.setProperty("overflowX", saved.overflowX, saved.overflowXPriority);
-  el.style.setProperty("overflowY", saved.overflowY, saved.overflowYPriority);
+  el.style.setProperty("overflow-x", saved.overflowX, saved.overflowXPriority);
+  el.style.setProperty("overflow-y", saved.overflowY, saved.overflowYPriority);
 }
 
 function enableScrollLock() {
