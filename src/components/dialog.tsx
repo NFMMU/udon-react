@@ -4,12 +4,39 @@ import * as React from "react";
 import { cn } from "../lib/cn";
 
 // ダイアログ間でスクロールロックを共有するための参照カウント。
-// 最初のロックで元の overflow を保存し、最後の解除でのみ復元する。
+// 最初のロックで元の overflow とその優先度を保存し、最後の解除でのみ復元する。
 let scrollLockCount = 0;
+
+interface SavedOverflow {
+  overflow: string;
+  overflowX: string;
+  overflowY: string;
+  overflowPriority: string;
+  overflowXPriority: string;
+  overflowYPriority: string;
+}
+
 let savedScrollOverflow = {
-  html: { overflow: "", overflowX: "", overflowY: "" },
-  body: { overflow: "", overflowX: "", overflowY: "" },
+  html: { overflow: "", overflowX: "", overflowY: "", overflowPriority: "", overflowXPriority: "", overflowYPriority: "" },
+  body: { overflow: "", overflowX: "", overflowY: "", overflowPriority: "", overflowXPriority: "", overflowYPriority: "" },
 };
+
+function captureOverflow(el: HTMLElement): SavedOverflow {
+  return {
+    overflow: el.style.overflow,
+    overflowX: el.style.overflowX,
+    overflowY: el.style.overflowY,
+    overflowPriority: el.style.getPropertyPriority("overflow"),
+    overflowXPriority: el.style.getPropertyPriority("overflowX"),
+    overflowYPriority: el.style.getPropertyPriority("overflowY"),
+  };
+}
+
+function restoreOverflow(el: HTMLElement, saved: SavedOverflow) {
+  el.style.setProperty("overflow", saved.overflow, saved.overflowPriority);
+  el.style.setProperty("overflowX", saved.overflowX, saved.overflowXPriority);
+  el.style.setProperty("overflowY", saved.overflowY, saved.overflowYPriority);
+}
 
 function enableScrollLock() {
   if (typeof document === "undefined") return () => {};
@@ -17,28 +44,16 @@ function enableScrollLock() {
   const body = document.body;
   if (scrollLockCount++ === 0) {
     savedScrollOverflow = {
-      html: {
-        overflow: html.style.overflow,
-        overflowX: html.style.overflowX,
-        overflowY: html.style.overflowY,
-      },
-      body: {
-        overflow: body.style.overflow,
-        overflowX: body.style.overflowX,
-        overflowY: body.style.overflowY,
-      },
+      html: captureOverflow(html),
+      body: captureOverflow(body),
     };
     html.style.overflow = "hidden";
     body.style.overflow = "hidden";
   }
   return () => {
     if (--scrollLockCount === 0) {
-      html.style.overflow = savedScrollOverflow.html.overflow;
-      html.style.overflowX = savedScrollOverflow.html.overflowX;
-      html.style.overflowY = savedScrollOverflow.html.overflowY;
-      body.style.overflow = savedScrollOverflow.body.overflow;
-      body.style.overflowX = savedScrollOverflow.body.overflowX;
-      body.style.overflowY = savedScrollOverflow.body.overflowY;
+      restoreOverflow(html, savedScrollOverflow.html);
+      restoreOverflow(body, savedScrollOverflow.body);
     }
   };
 }
@@ -139,17 +154,17 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
 
     const unlock = enableScrollLock();
 
-    // 開いた時点での復帰先をクリーンアップまで保持
+    // 開いた時点での復帰先とダイアログ要素をクリーンアップまで保持
     const restoreTarget = previousActiveElement.current;
+    const dialogElement = ref.current;
 
     // autoFocus 要素がすでにフォーカス済みなら移動させない
-    if (!ref.current?.contains(document.activeElement)) {
-      ref.current?.focus();
+    if (!dialogElement?.contains(document.activeElement)) {
+      dialogElement?.focus();
     }
 
     return () => {
       unlock();
-      const dialogElement = ref.current;
       const active = document.activeElement;
       // 別のダイアログ内にフォーカスがある場合は移動させない。
       // フォーカスが失われた（body または null）か、このダイアログ内にある（閉じることで失われる）場合だけ復帰する。

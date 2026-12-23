@@ -223,8 +223,8 @@ export function Tooltip({ label, children }: TooltipProps) {
         id={id}
         className={cn(
           "absolute z-50 bottom-full left-1/2 -translate-x-1/2 invisible whitespace-nowrap rounded-md border border-input bg-popover text-popover-foreground px-3 py-1.5 text-sm opacity-0 transition-opacity duration-100",
-          "group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 hover:visible hover:opacity-100",
-          suppressed ? "invisible opacity-0" : undefined,
+          !suppressed &&
+            "group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 hover:visible hover:opacity-100",
         )}
       >
         {label}
