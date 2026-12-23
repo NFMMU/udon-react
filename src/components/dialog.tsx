@@ -127,7 +127,17 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
   const previousActiveElement = React.useRef<HTMLElement | null>(null);
   const prevOpen = React.useRef(false);
   const onCloseRef = React.useRef(onClose);
-  onCloseRef.current = onClose;
+  // コミット時に同期する。レンダー中に ref を書き換えると、React がレンダーを再再生・破棄した際に
+  // コミットしない UI から値が漏れうる（React Doctor: no-ref-current-in-render）。
+  React.useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  // 現在の open 状態を保持し、フォーカス復帰のクリーンアップが「実際の close」か
+  // StrictMode による effect の再実行かを見分けられるようにする。
+  const isOpenRef = React.useRef(open);
+  React.useEffect(() => {
+    isOpenRef.current = open;
+  }, [open]);
 
   // ダイアログを開く直前 (autoFocus 要素がマウントする前) のフォーカス要素を保存。
   // 閉じたときに元の要素へフォーカスを戻す。SSR では document を参照しない。
@@ -165,11 +175,16 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
 
     return () => {
       unlock();
-      const active = document.activeElement;
-      // 別のダイアログ内にフォーカスがある場合は移動させない。
-      // フォーカスが失われた（body または null）か、このダイアログ内にある（閉じることで失われる）場合だけ復帰する。
-      if (restoreTarget && (!active || active === document.body || dialogElement?.contains(active))) {
-        restoreTarget.focus();
+      // StrictMode の effect 再実行（クリーンアップ直後に setup が再実行される）では
+      // 復帰しない。実際に close（open=false でアンマウント）した時だけ復帰し、
+      // 別のダイアログがフォーカスを所有している場合は奪わない。
+      if (!isOpenRef.current) {
+        const active = document.activeElement;
+        // 別のダイアログ内にフォーカスがある場合は移動させない。
+        // フォーカスが失われた（body または null）か、このダイアログ内にある（閉じることで失われる）場合だけ復帰する。
+        if (restoreTarget && (!active || active === document.body || dialogElement?.contains(active))) {
+          restoreTarget.focus();
+        }
       }
     };
   }, [open]);

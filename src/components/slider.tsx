@@ -54,6 +54,11 @@ export const snapValue = (
 ): number => {
   const safeStep = step && Number.isFinite(step) ? Math.abs(step) : 1;
   const quotient = roundToPrecision((value - min) / safeStep, step, min);
+  // step が極小で (value - min) / safeStep がオーバーフローし、商が非有限になる場合、
+  // あらゆる値がグリッド上にあるとみなし、[min, max] にクランプして返す。
+  if (!Number.isFinite(quotient)) {
+    return clampValue(value, min, max);
+  }
   const steps = Math.floor(quotient);
   let snapped = min + steps * safeStep;
   snapped = roundToPrecision(snapped, step, min);

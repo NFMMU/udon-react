@@ -62,4 +62,14 @@ describe("snapValue", () => {
       snapValue(roundToPrecision(clampValue(50, 0, 10) + 3, 3, 0), 0, 10, 3),
     ).toBe(9);
   });
+
+  it("step=1e-309 で End は有限値 1 を返す（商の除算オーバーフローを処理）", () => {
+    expect(snapValue(1, 0, 1, 1e-309)).toBe(1);
+    expect(Number.isFinite(snapValue(1, 0, 1, 1e-309))).toBe(true);
+  });
+
+  it("step=1e-309 で snapValue は有限なクランプ値を返す", () => {
+    expect(Number.isFinite(snapValue(5, 0, 1, 1e-309))).toBe(true);
+    expect(snapValue(5, 0, 1, 1e-309)).toBe(1);
+  });
 });
