@@ -2,14 +2,13 @@ import * as React from "react";
 import { cn } from "../lib/cn";
 
 const shell =
-  "w-full rounded-[var(--udon-radius-md)] border bg-[var(--udon-panel)] text-base text-[var(--udon-muted)] " +
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-primary)] focus-visible:ring-offset-1";
+  "w-full min-w-0 rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-background focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 const chevron = (
   <svg
     viewBox="0 0 12 8"
     aria-hidden
-    className="pointer-events-none absolute right-4 top-1/2 size-3 -translate-y-1/2 text-[var(--udon-text)]"
+    className="pointer-events-none absolute right-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
     fill="none"
     stroke="currentColor"
     strokeWidth={1.75}
@@ -46,12 +45,17 @@ export const DropdownSelector = React.forwardRef<HTMLSelectElement, DropdownSele
     }, [props.value]);
 
     const selectedLabel = options.find((o) => o.value === selected)?.label ?? "";
-    const state = invalid ? "border-2 border-[var(--udon-accent)]" : "border-[var(--udon-line-strong)]";
+    const state = invalid
+      ? "border-2 border-destructive text-destructive"
+      : "border-input";
+    const invalidHelper = invalid
+      ? "text-destructive"
+      : "text-muted-foreground";
 
     return (
-      <div className="flex w-full flex-col gap-1">
+      <div className="flex w-full flex-col gap-1.5">
         {label ? (
-          <label htmlFor={selectId} className="text-xs text-[var(--udon-muted)]">
+          <label htmlFor={selectId} className="text-xs font-medium text-foreground">
             {label}
           </label>
         ) : null}
@@ -65,7 +69,13 @@ export const DropdownSelector = React.forwardRef<HTMLSelectElement, DropdownSele
             disabled={disabled}
             value={selected}
             onChange={(e) => setSelected(e.currentTarget.value)}
-            className={cn(shell, "h-12 appearance-none px-4 pr-10", state, className)}
+            className={cn(
+              shell,
+              "h-10 appearance-none pr-10",
+              state,
+              disabled && "bg-muted",
+              className,
+            )}
             {...props}
           >
             {options.map((o) => (
@@ -90,9 +100,8 @@ export const DropdownSelector = React.forwardRef<HTMLSelectElement, DropdownSele
             onClick={() => setOpen((v) => !v)}
             className={cn(
               shell,
-              "relative h-12 cursor-pointer px-4 pr-10 text-left",
-              state,
-              disabled && "cursor-not-allowed",
+              "relative h-10 cursor-pointer pl-3 pr-10 text-left",
+              disabled && "bg-muted",
               className,
             )}
           >
@@ -103,7 +112,7 @@ export const DropdownSelector = React.forwardRef<HTMLSelectElement, DropdownSele
             <ul
               id={listId}
               role="listbox"
-              className="absolute z-10 mt-1 max-h-60 w-full overflow-y-auto rounded-[var(--udon-radius-md)] border border-[var(--udon-line-strong)] bg-white p-1"
+              className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-md border border-input bg-background text-foreground shadow-md p-1"
             >
               {options.map((o) => (
                 <li key={o.value} role="option" aria-selected={o.value === selected}>
@@ -115,11 +124,9 @@ export const DropdownSelector = React.forwardRef<HTMLSelectElement, DropdownSele
                       setOpen(false);
                     }}
                     className={cn(
-                      "block w-full cursor-pointer rounded-[var(--udon-radius-sm)] px-3 py-2 text-left text-base",
-                      o.value === selected
-                        ? "bg-[var(--udon-secondary)] text-[var(--udon-text)]"
-                        : "text-[var(--udon-text)] hover:bg-[var(--udon-panel)]",
-                      o.disabled && "cursor-not-allowed text-[var(--udon-muted)]",
+                      "block w-full cursor-pointer rounded-sm px-3 py-2 text-sm text-left text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-ring",
+                      o.value === selected ? "bg-accent text-accent-foreground" : "hover:bg-accent/50",
+                      o.disabled && "cursor-not-allowed text-muted-foreground opacity-50",
                     )}
                   >
                     {o.label}
@@ -130,7 +137,7 @@ export const DropdownSelector = React.forwardRef<HTMLSelectElement, DropdownSele
           ) : null}
         </div>
 
-        <span className={cn("text-xs", invalid ? "text-[var(--udon-accent)]" : "text-[var(--udon-muted)]")}>
+        <span className={cn("text-sm", invalidHelper)}>
           {invalid ? invalidText : assistiveText}
         </span>
       </div>
@@ -154,23 +161,25 @@ export function MultiSelect({ label, values, options, onChange, disabled, assist
   };
   return (
     <div className="flex w-full flex-col gap-2">
-      {label ? <span className="text-xs text-[var(--udon-muted)]">{label}</span> : null}
+      {label ? (
+        <span className="text-sm font-medium text-foreground">{label}</span>
+      ) : null}
       <div
         className={cn(
-          "flex min-h-[52px] flex-wrap items-center gap-2 rounded-[var(--udon-radius-md)] border px-3 py-2",
+          "flex min-h-[40px] flex-wrap items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors",
           disabled
-            ? "border-[var(--udon-line)] bg-[var(--udon-panel)]"
-            : "border-[var(--udon-line-strong)] bg-[var(--udon-surface)]",
+            ? "border-input bg-muted text-muted-foreground cursor-not-allowed"
+            : "border-input bg-background text-foreground",
         )}
         aria-labelledby={listId}
       >
         {values.length === 0 ? (
-          <span className="text-sm text-[var(--udon-muted)]">選択してください</span>
+          <span className="text-sm text-muted-foreground">選択してください</span>
         ) : (
           values.map((v) => (
             <span
               key={v}
-              className="inline-flex h-7 items-center gap-2 rounded-[6px] bg-[var(--udon-line)] px-3 text-xs text-[var(--udon-muted)]"
+              className="inline-flex items-center gap-1 rounded-full bg-accent px-1.5 py-0.5 text-sm text-accent-foreground"
             >
               {v}
               {!disabled ? (
@@ -178,7 +187,7 @@ export function MultiSelect({ label, values, options, onChange, disabled, assist
                   type="button"
                   aria-label={`${v} を外す`}
                   onClick={() => toggle(v)}
-                  className="cursor-pointer text-[var(--udon-muted)]"
+                  className="ml-1 inline-flex size-3.5 items-center justify-center rounded-full text-accent-foreground hover:bg-accent/80"
                 >
                   ×
                 </button>
@@ -187,7 +196,7 @@ export function MultiSelect({ label, values, options, onChange, disabled, assist
           ))
         )}
       </div>
-      <ul id={listId} className="flex flex-wrap gap-2">
+      <ul id={listId} className="flex flex-wrap gap-1.5">
         {options.map((o) => (
           <li key={o}>
             <button
@@ -196,11 +205,11 @@ export function MultiSelect({ label, values, options, onChange, disabled, assist
               aria-pressed={values.includes(o)}
               onClick={() => toggle(o)}
               className={cn(
-                "cursor-pointer rounded-full border px-3 py-1 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)]",
+                "inline-flex cursor-pointer items-center justify-center rounded-full border border-input px-3 py-1 text-sm text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-background focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50",
                 values.includes(o)
-                  ? "border-[var(--udon-primary)] bg-[var(--udon-primary)] text-white"
-                  : "border-[var(--udon-line-strong)] text-[var(--udon-text)] hover:bg-[var(--udon-panel)]",
-                disabled && "cursor-not-allowed",
+                  ? "bg-primary text-primary-foreground border-primary"
+                  : "hover:bg-accent hover:text-accent-foreground",
+                disabled && "text-muted-foreground",
               )}
             >
               {o}
@@ -208,7 +217,7 @@ export function MultiSelect({ label, values, options, onChange, disabled, assist
           </li>
         ))}
       </ul>
-      {assistiveText ? <span className="text-xs text-[var(--udon-muted)]">{assistiveText}</span> : null}
+      {assistiveText ? <span className="text-sm text-muted-foreground">{assistiveText}</span> : null}
     </div>
   );
 }

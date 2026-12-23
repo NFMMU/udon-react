@@ -1,15 +1,12 @@
-export type ClassValue = string | number | null | undefined | false | ClassValue[];
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
 
+export type { ClassValue };
+
+/**
+ * Tailwind クラスをマージする。shadcn/ui 風に `tailwind-merge` を使い、
+ * 後方のクラスで前方の同一グループ（`px-4` と `px-6` など）を上書きする。
+ */
 export function cn(...values: ClassValue[]): string {
-  const out: string[] = [];
-  for (const value of values) {
-    if (!value) continue;
-    if (Array.isArray(value)) {
-      const nested = cn(...value);
-      if (nested) out.push(nested);
-    } else {
-      out.push(String(value));
-    }
-  }
-  return out.join(" ");
+  return twMerge(clsx(values));
 }

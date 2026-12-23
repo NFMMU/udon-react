@@ -18,19 +18,17 @@ export function Pagination({ page, totalPages, onChange, size = "md", disabled }
   }, [page, totalPages]);
 
   const cell =
-    "inline-flex cursor-pointer items-center justify-center rounded-[6px] border text-sm transition-colors " +
-    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] " +
-    "disabled:cursor-not-allowed " +
+    "inline-flex cursor-pointer items-center justify-center rounded-md border border-input bg-background text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 " +
     (size === "sm" ? "size-8 text-xs" : "size-10");
 
   return (
-    <nav aria-label="ページ送り" className={cn("flex items-center gap-2", disabled && "pointer-events-none opacity-60")}>
+    <nav aria-label="ページ送り" className={cn("flex items-center gap-1", disabled && "pointer-events-none opacity-60")}>
       <button
         type="button"
         aria-label="前のページ"
         disabled={page <= 1}
         onClick={() => onChange?.(page - 1)}
-        className={cn(cell, "border-transparent text-[var(--udon-muted)] disabled:opacity-40")}
+        className={cn(cell, "border-transparent text-muted-foreground")}
       >
         ‹
       </button>
@@ -42,9 +40,7 @@ export function Pagination({ page, totalPages, onChange, size = "md", disabled }
           onClick={() => onChange?.(p)}
           className={cn(
             cell,
-            p === page
-              ? "border-[var(--udon-primary)] bg-[var(--udon-primary)] font-bold text-white"
-              : "border-[var(--udon-line-strong)] text-[var(--udon-text)]",
+            p === page ? "bg-primary text-primary-foreground" : "hover:bg-accent/50",
           )}
         >
           {p}
@@ -55,7 +51,7 @@ export function Pagination({ page, totalPages, onChange, size = "md", disabled }
         aria-label="次のページ"
         disabled={page >= totalPages}
         onClick={() => onChange?.(page + 1)}
-        className={cn(cell, "border-transparent text-[var(--udon-muted)] disabled:opacity-40")}
+        className={cn(cell, "border-transparent text-muted-foreground")}
       >
         ›
       </button>

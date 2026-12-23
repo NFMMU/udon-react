@@ -1,39 +1,56 @@
 /*
- * 全国もちもちうどん連盟 デザインシステム — デザイントークン
+ * 全国もちもちうどん連盟 デザインシステム — デザイントークン（shadcn/ui 風）
  * Tailwind の有無にかかわらず、このファイルを読み込めば CSS 変数として使える。
+ * 色は HSL で定義し、`hsl(var(--*) / <alpha>)` や Tailwind の opacity 修飾子（/50 など）に対応する。
+ * ブランドカラー（u-don の茶・淡・アクセント）はそのまま、変数の名前付けと構造を shadcn/ui に合わせた。
  */
 :root {
-  --udon-bg: #ffffff;
-  --udon-surface: #f7f5f1;
-  --udon-panel: #f7f5f1;
-  --udon-line: #e2d3bc;
-  --udon-line-strong: #c6c2ba;
+  /* 背景・文字・線 */
+  --background: 0 0% 100%;
+  --foreground: 28 45% 17%;
+  --muted: 40 27% 96%;
+  --muted-foreground: 29 22% 34%;
+  --border: 36 40% 81%;
+  --input: 36 40% 81%;
+  --ring: 9 63% 48%;
 
-  --udon-text: #3a2a1c;
-  --udon-muted: #6b5744;
+  /* ブランド（プライマリー＝うどん色、セカンダリー＝淡色） */
+  --primary: 36 43% 35%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 38 47% 78%;
+  --secondary-foreground: 28 45% 17%;
 
-  --udon-primary: #99661a;
-  --udon-secondary: #e9d0a6;
-  --udon-accent: #c8452d;
+  /* アクセント（注意・エラー・フォーカスの輪） */
+  --accent: 9 63% 48%;
+  --accent-foreground: 0 0% 100%;
 
-  --udon-success: #2f6b45;
-  --udon-info: #2f5f7a;
+  /* 状態 */
+  --destructive: 9 63% 48%;
+  --destructive-foreground: 0 0% 100%;
+  --success: 142 39% 30%;
+  --success-foreground: 0 0% 100%;
+  --info: 202 44% 33%;
+  --info-foreground: 0 0% 100%;
 
-  --udon-radius-sm: 4px;
-  --udon-radius-md: 8px;
-  --udon-radius-lg: 12px;
+  /* 角丸（shadcn/ui 既定の 0.5rem = 8px をベースに、4/8/12px の 3 段階＋pill） */
+  --radius: 0.5rem;
 
-  --udon-font-heading: "Zen Kaku Gothic New", "Hiragino Sans", sans-serif;
-  --udon-font-body: "Noto Sans JP", "Hiragino Sans", sans-serif;
-  --udon-font-mono: "M PLUS 1 Code", ui-monospace, monospace;
+  /* 書体（UI は本文書体、見出しは個別に指定） */
+  --font-sans: "Noto Sans JP", "Hiragino Sans", sans-serif;
+  --font-mono: "M PLUS 1 Code", ui-monospace, monospace;
 
-  --udon-shadow-sm: 0 1px 2px rgba(58, 42, 28, 0.06);
-  --udon-shadow-md: 0 8px 20px rgba(58, 42, 28, 0.1);
-
-  --udon-focus-ring: 0 0 0 2px var(--udon-bg), 0 0 0 4px var(--udon-accent);
+  /* シャドウ */
+  --shadow-sm: 0 1px 2px rgba(58, 42, 28, 0.06);
+  --shadow-md: 0 8px 20px rgba(58, 42, 28, 0.1);
 }
 
-.udon-focus:focus-visible {
-  outline: 2px solid var(--udon-accent);
+/* フォーカス表示（shadcn/ui 風：リング＋オフセット）*/
+.focus-ring {
+  outline: none;
+  box-shadow: var(--shadow-sm);
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
 }

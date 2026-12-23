@@ -1,35 +1,32 @@
 import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "../lib/cn";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+const button = cva(
+  "inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 ring-offset-background",
+  {
+    variants: {
+      variant: {
+        primary: "bg-primary text-primary-foreground hover:bg-primary/90",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        ghost: "text-primary hover:bg-accent hover:text-accent-foreground",
+        danger: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+      },
+      size: {
+        md: "h-10 px-4",
+        sm: "h-9 px-3 text-xs",
+      },
+    },
+    defaultVariants: {
+      variant: "primary",
+      size: "md",
+    },
+  },
+);
 
-const base =
-  "inline-flex items-center justify-center gap-2 rounded-[var(--udon-radius-md)] " +
-  "font-[var(--udon-font-heading)] font-bold leading-none transition-colors cursor-pointer " +
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2 " +
-  "ring-offset-[var(--udon-bg)] disabled:cursor-not-allowed";
-
-const variants: Record<Variant, string> = {
-  primary:
-    "bg-[var(--udon-primary)] text-white hover:opacity-90 disabled:bg-[var(--udon-panel)] disabled:text-[var(--udon-muted)]",
-  secondary:
-    "border-2 border-[var(--udon-primary)] text-[var(--udon-primary)] hover:bg-[var(--udon-secondary)]/40 " +
-    "disabled:border-transparent disabled:bg-[var(--udon-panel)] disabled:text-[var(--udon-muted)]",
-  ghost:
-    "text-[var(--udon-primary)] hover:bg-[var(--udon-secondary)]/40 " +
-    "disabled:bg-transparent disabled:text-[var(--udon-muted)]",
-  danger:
-    "bg-[var(--udon-accent)] text-white hover:opacity-90 disabled:bg-[var(--udon-panel)] disabled:text-[var(--udon-muted)]",
-};
-
-const sizes = {
-  md: "h-12 px-6 text-base",
-  sm: "h-10 px-5 text-sm",
-} as const;
-
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: Variant;
-  size?: keyof typeof sizes;
+export interface ButtonProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+    VariantProps<typeof button> {
   /** 処理中であることを示し、操作を止める。 */
   loading?: boolean;
   /** 処理中に表示する文言。既定は children。 */
@@ -57,15 +54,14 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         type={type}
         disabled={loading || disabled}
         aria-busy={loading || undefined}
-        className={cn(base, variants[variant], sizes[size], className)}
+        className={cn(button({ variant, size, className }))}
         {...props}
       >
         {loading ? (
           <span
             aria-hidden
             className={cn(
-              "animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none",
-              size === "sm" ? "size-4" : "size-5",
+              "animate-spin rounded-full border-2 border-current border-t-transparent size-5 motion-reduce:animate-none",
             )}
           />
         ) : null}
@@ -81,10 +77,7 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
 }
 
 export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
-  function IconButton(
-    { label, active = false, className, type = "button", ...props },
-    ref,
-  ) {
+  function IconButton({ label, active = false, className, type = "button", ...props }, ref) {
     return (
       <button
         ref={ref}
@@ -92,12 +85,9 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
         aria-label={label}
         aria-pressed={active}
         className={cn(
-          "inline-flex size-14 shrink-0 items-center justify-center rounded-[var(--udon-radius-md)] transition-colors cursor-pointer",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
-          active
-            ? "bg-[var(--udon-primary)] text-white"
-            : "bg-[var(--udon-surface)] text-[var(--udon-muted)] hover:bg-[var(--udon-panel)]",
-          "disabled:bg-[var(--udon-panel)] disabled:text-[var(--udon-muted)]",
+          "inline-flex size-10 shrink-0 items-center justify-center rounded-md transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 ring-offset-background",
+          active ? "bg-primary text-primary-foreground" : "text-muted-foreground bg-muted hover:bg-muted/80",
+          "disabled:bg-muted disabled:text-muted-foreground",
           className,
         )}
         {...props}
@@ -115,9 +105,9 @@ export const Clickable = React.forwardRef<HTMLButtonElement, ClickableProps>(
         ref={ref}
         type={type}
         className={cn(
-          "inline-flex items-center gap-1 font-bold text-[var(--udon-primary)] underline-offset-4 cursor-pointer",
-          "hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
-          "disabled:text-[var(--udon-muted)] disabled:no-underline disabled:cursor-not-allowed",
+          "inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 cursor-pointer transition-colors",
+          "hover:text-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ring-offset-background",
+          "disabled:text-muted-foreground disabled:no-underline disabled:pointer-events-none disabled:opacity-50",
           className,
         )}
         {...props}
@@ -132,10 +122,7 @@ export interface FocusRingProps extends React.HTMLAttributes<HTMLSpanElement> {}
 export function FocusRing({ className, children, ...props }: FocusRingProps) {
   return (
     <span
-      className={cn(
-        "inline-flex rounded-[var(--udon-radius-lg)] outline outline-2 outline-offset-2 outline-[var(--udon-primary)]",
-        className,
-      )}
+      className={cn("inline-flex rounded-md outline outline-2 outline-offset-2 outline-[hsl(var(--primary))]", className)}
       {...props}
     >
       {children}

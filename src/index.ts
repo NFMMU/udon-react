@@ -9,6 +9,10 @@ export { TagItem, Card, ListItem, Avatar, Breadcrumb, Tooltip, TextEllipsis, Car
 export { Snackbar, Toast, Modal, LoadingSpinner } from "./components/feedback";
 export { Pagination } from "./components/nav";
 export { Icon, iconPaths } from "./components/icon";
+export { Badge } from "./components/badge";
+export { Alert } from "./components/alert";
+export { Separator } from "./components/separator";
+export { Skeleton } from "./components/skeleton";
 
 export type { AppHeaderProps, AppHeaderItem } from "./components/app-header";
 export type { ContainerProps } from "./components/container";
@@ -20,3 +24,7 @@ export type { TagItemProps, CardProps, ListItemProps, AvatarProps, BreadcrumbPro
 export type { SnackbarProps, ToastProps, ModalProps, LoadingSpinnerProps } from "./components/feedback";
 export type { PaginationProps } from "./components/nav";
 export type { IconProps } from "./components/icon";
+export type { BadgeProps } from "./components/badge";
+export type { AlertProps } from "./components/alert";
+export type { SeparatorProps } from "./components/separator";
+export type { SkeletonProps } from "./components/skeleton";

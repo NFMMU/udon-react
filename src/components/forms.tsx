@@ -2,15 +2,12 @@ import * as React from "react";
 import { cn } from "../lib/cn";
 
 const fieldBase =
-  "w-full rounded-[var(--udon-radius-md)] bg-transparent text-base text-[var(--udon-text)] " +
-  "placeholder:text-[var(--udon-muted)] focus-visible:outline-none " +
-  "focus-visible:ring-2 focus-visible:ring-[var(--udon-primary)] focus-visible:ring-offset-1";
+  "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 const fieldState = (invalid?: boolean, disabled?: boolean) =>
   cn(
-    "border",
-    invalid ? "border-2 border-[var(--udon-accent)]" : "border-[var(--udon-line-strong)]",
-    disabled && "bg-[var(--udon-panel)] text-[var(--udon-muted)]",
+    invalid && "border-2 border-destructive focus-visible:ring-destructive",
+    disabled && "bg-muted text-muted-foreground",
   );
 
 export interface TextFieldProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, "size"> {
@@ -29,9 +26,9 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(func
   const inputId = id ?? React.useId();
   const [count, setCount] = React.useState(String(props.defaultValue ?? props.value ?? "").length);
   return (
-    <div className="flex w-full flex-col gap-1">
+    <div className="flex w-full flex-col gap-2">
       {label ? (
-        <label htmlFor={inputId} className="text-xs text-[var(--udon-muted)]">
+        <label htmlFor={inputId} className="text-sm font-medium text-foreground">
           {label}
         </label>
       ) : null}
@@ -45,15 +42,15 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(func
           setCount(e.currentTarget.value.length);
           props.onChange?.(e);
         }}
-        className={cn(fieldBase, fieldState(invalid, disabled), "h-12 px-4", className)}
+        className={cn(fieldBase, fieldState(invalid, disabled), className)}
         {...props}
       />
-      <div className="flex justify-between text-xs">
-        <span className={invalid ? "text-[var(--udon-accent)]" : "text-[var(--udon-muted)]"}>
+      <div className="flex justify-between mt-1 text-sm">
+        <span className={cn("text-muted-foreground", invalid && "text-destructive")}>
           {invalid ? invalidText : assistiveText}
         </span>
         {showCount && maxLength ? (
-          <span className="text-[var(--udon-muted)]">
+          <span className="text-muted-foreground">
             {count}/{maxLength}
           </span>
         ) : null}
@@ -75,9 +72,9 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(fun
 ) {
   const areaId = id ?? React.useId();
   return (
-    <div className="flex w-full flex-col gap-1">
+    <div className="flex w-full flex-col gap-2">
       {label ? (
-        <label htmlFor={areaId} className="text-xs text-[var(--udon-muted)]">
+        <label htmlFor={areaId} className="text-sm font-medium text-foreground">
           {label}
         </label>
       ) : null}
@@ -86,10 +83,10 @@ export const TextArea = React.forwardRef<HTMLTextAreaElement, TextAreaProps>(fun
         id={areaId}
         aria-invalid={invalid || undefined}
         disabled={disabled}
-        className={cn(fieldBase, fieldState(invalid, disabled), "min-h-24 px-4 py-3", className)}
+        className={cn(fieldBase, fieldState(invalid, disabled), "min-h-[120px] px-3 py-2", className)}
         {...props}
       />
-      <span className={cn("text-xs", invalid ? "text-[var(--udon-accent)]" : "text-[var(--udon-muted)]")}>
+      <span className={cn("mt-1 text-sm text-muted-foreground", invalid && "text-destructive")}>
         {invalid ? invalidText : assistiveText}
       </span>
     </div>
@@ -101,19 +98,20 @@ export interface CheckboxProps extends Omit<React.InputHTMLAttributes<HTMLInputE
 }
 
 export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
-  { label, className, ...props },
+  { label, className, disabled, ...props },
   ref,
 ) {
   return (
-    <label className="inline-flex cursor-pointer items-center gap-3 text-base text-[var(--udon-text)]">
-      <span className="relative inline-flex size-6 shrink-0">
+    <label className={cn("inline-flex cursor-pointer items-center gap-2 text-sm text-foreground", disabled && "cursor-not-allowed opacity-50")}>
+      <span className="relative inline-flex size-5 shrink-0">
         <input
           ref={ref}
           type="checkbox"
           className={cn(
-            "peer size-6 cursor-pointer appearance-none rounded-[4px] border-2 border-[var(--udon-line-strong)] bg-transparent",
-            "checked:border-[var(--udon-accent)]",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
+            "peer size-5 cursor-pointer appearance-none rounded-md border border-input bg-background shadow-sm text-primary transition-colors",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+            "checked:bg-primary checked:border-primary",
+            disabled && "cursor-not-allowed opacity-50",
             className,
           )}
           {...props}
@@ -121,14 +119,14 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
         <svg
           viewBox="0 0 24 24"
           aria-hidden
-          className="pointer-events-none absolute inset-0 m-auto size-4 text-[var(--udon-accent)] opacity-0 peer-checked:opacity-100"
+          className="pointer-events-none absolute size-4 text-primary-foreground opacity-0 peer-checked:opacity-100"
           fill="none"
           stroke="currentColor"
-          strokeWidth={2.5}
+          strokeWidth={3}
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <path d="M4 12 L10 18 L20 6" />
+          <path d="M4 12l8 8-6-6" />
         </svg>
       </span>
       <span>{label}</span>
@@ -141,19 +139,19 @@ export interface RadioProps extends Omit<React.InputHTMLAttributes<HTMLInputElem
 }
 
 export const Radio = React.forwardRef<HTMLInputElement, RadioProps>(function Radio(
-  { label, className, ...props },
+  { label, className, disabled, ...props },
   ref,
 ) {
   return (
-    <label className="inline-flex cursor-pointer items-center gap-3 text-base text-[var(--udon-muted)]">
+    <label className={cn("inline-flex cursor-pointer items-center gap-2 text-sm text-foreground", disabled && "cursor-not-allowed opacity-50")}>
       <input
         ref={ref}
         type="radio"
         className={cn(
-          "size-6 cursor-pointer appearance-none rounded-full border-2 border-[var(--udon-line-strong)] bg-transparent",
-          "checked:border-[var(--udon-accent)]",
-          "checked:bg-[radial-gradient(circle,var(--udon-accent)_45%,transparent_50%)]",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
+          "size-5 cursor-pointer appearance-none rounded-full border border-input bg-background shadow-sm text-primary transition-colors",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          "checked:bg-primary checked:border-primary",
+          disabled && "cursor-not-allowed opacity-50",
           className,
         )}
         {...props}
@@ -168,34 +166,34 @@ export interface SwitchProps extends Omit<React.InputHTMLAttributes<HTMLInputEle
 }
 
 export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(function Switch(
-  { label, className, ...props },
+  { label, className, disabled, ...props },
   ref,
 ) {
   return (
-    <label
-      className={cn(
-        "inline-flex items-center gap-3 text-base text-[var(--udon-muted)]",
-        props.disabled ? "cursor-not-allowed" : "cursor-pointer",
-      )}
-    >
-      <span className="relative inline-flex">
+    <span className={cn("inline-flex cursor-pointer items-center gap-3", disabled && "cursor-not-allowed opacity-50")}>
+      <span className="relative inline-block shrink-0">
         <input
           ref={ref}
           type="checkbox"
           role="switch"
           className={cn(
-            "peer size-14 h-8 appearance-none rounded-full bg-[var(--udon-surface)] transition-colors cursor-pointer",
-            "checked:bg-[var(--udon-primary)]",
-            "disabled:cursor-not-allowed disabled:bg-[var(--udon-panel)]",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
+            "peer h-6 w-11 shrink-0 cursor-pointer rounded-full border border-input bg-background",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+            "checked:bg-primary",
+            disabled && "cursor-not-allowed opacity-50",
             className,
           )}
           {...props}
         />
-        <span className="pointer-events-none absolute top-1 left-1 size-6 rounded-full bg-white transition-transform peer-checked:translate-x-6 peer-disabled:bg-[var(--udon-line-strong)]" />
+        <span
+          className={cn(
+            "pointer-events-none block size-6 top-1 rounded-full bg-background shadow ring-0 transition-transform",
+            "peer-checked:translate-x-5 peer-checked:border-primary",
+          )}
+        />
       </span>
-      {label ? <span>{label}</span> : null}
-    </label>
+      {label ? <span className="text-sm text-foreground">{label}</span> : null}
+    </span>
   );
 });
 
@@ -208,17 +206,23 @@ export function HintText({ status = "default", className, children, ...props }: 
   return (
     <p
       className={cn(
-        "flex items-start gap-2 text-sm",
-        error ? "text-[var(--udon-accent)]" : "text-[var(--udon-muted)]",
+        "flex items-start gap-2 mt-1 text-sm text-muted-foreground",
+        error && "text-destructive",
         className,
       )}
       {...props}
     >
-      <svg viewBox="0 0 24 24" aria-hidden className="mt-0.5 size-4 shrink-0" fill="none"
-        stroke={error ? "var(--udon-accent)" : "var(--udon-muted)"} strokeWidth="1.75">
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden
+        className="mt-0.5 size-4 shrink-0"
+        fill="none"
+        stroke={error ? "hsl(var(--destructive))" : "hsl(var(--muted-foreground))"}
+        strokeWidth="1.75"
+      >
         <circle cx="12" cy="12" r="9" />
         <path d="M12 11v5" strokeLinecap="round" />
-        <circle cx="12" cy="7.5" r="0.9" fill={error ? "var(--udon-accent)" : "var(--udon-muted)"} stroke="none" />
+        <circle cx="12" cy="7.5" r="0.9" fill={error ? "hsl(var(--destructive))" : "hsl(var(--muted-foreground))"} stroke="none" />
       </svg>
       <span>{children}</span>
     </p>
@@ -238,8 +242,8 @@ export function SegmentedControl({ options, value, onChange, size = "md", disabl
     <div
       role="tablist"
       className={cn(
-        "inline-flex rounded-[var(--udon-radius-md)] bg-[var(--udon-surface)] p-1",
-        disabled && "opacity-60",
+        "inline-flex rounded-md border border-input bg-background p-1 text-sm",
+        disabled && "pointer-events-none opacity-50",
       )}
     >
       {options.map((option) => (
@@ -251,12 +255,11 @@ export function SegmentedControl({ options, value, onChange, size = "md", disabl
           disabled={disabled}
           onClick={() => onChange?.(option)}
           className={cn(
-            "rounded-[var(--udon-radius-sm)] px-5 font-[var(--udon-font-heading)] transition-colors cursor-pointer",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)]",
-            size === "sm" ? "h-8 text-xs" : "h-10 text-sm",
+            "relative rounded-md px-3 py-1 font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            size === "sm" ? "px-2 text-sm" : "px-4",
             option === value
-              ? "border border-[var(--udon-line-strong)] bg-[var(--udon-bg)] font-bold text-[var(--udon-muted)]"
-              : "border border-transparent text-[var(--udon-muted)] hover:text-[var(--udon-text)]",
+              ? "bg-primary text-primary-foreground shadow-sm"
+              : "text-muted-foreground hover:bg-muted hover:text-muted-foreground/90",
             disabled && "cursor-not-allowed",
           )}
         >

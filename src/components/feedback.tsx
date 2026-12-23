@@ -12,8 +12,10 @@ export function Snackbar({ status = "default", action, className, children, ...p
     <div
       role="status"
       className={cn(
-        "flex min-h-12 items-center justify-between gap-4 rounded-[var(--udon-radius-md)] px-4 text-sm",
-        error ? "bg-[var(--udon-accent)] text-white" : "bg-[var(--udon-panel)] text-[var(--udon-text)]",
+        "flex w-full min-h-12 items-center justify-between gap-4 rounded-md border px-4 py-3 text-sm shadow-sm",
+        error
+          ? "border-destructive bg-destructive text-destructive-foreground"
+          : "border-input bg-background text-foreground",
         className,
       )}
       {...props}
@@ -29,12 +31,13 @@ export interface ToastProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export function Toast({ status = "default", className, children, ...props }: ToastProps) {
+  const error = status === "error";
   return (
     <div
       role="status"
       className={cn(
-        "inline-flex min-h-12 items-center rounded-[var(--udon-radius-md)] px-4 text-sm text-white",
-        status === "error" ? "bg-[var(--udon-accent)]" : "bg-[var(--udon-text)]",
+        "inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm shadow-sm",
+        error ? "border-destructive bg-destructive text-destructive-foreground" : "border-input bg-background text-foreground",
         className,
       )}
       {...props}
@@ -76,21 +79,26 @@ export function Modal({
   }, [open, onCancel]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-[var(--udon-text)]/40 p-4" onClick={onCancel}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/10 backdrop-blur-sm p-4"
+      onClick={onCancel}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-[360px] rounded-[10px] border border-[var(--udon-line-strong)] bg-white p-6"
+        className="fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-input bg-background p-6 shadow-lg rounded-lg text-foreground"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id={titleId} className="font-[var(--udon-font-heading)] text-base font-bold text-[var(--udon-text)]">{title}</h2>
-        <div className="mt-3 text-sm text-[var(--udon-muted)]">{children}</div>
-        <div className="mt-8 flex justify-end gap-3">
+        <h2 id={titleId} className="font-sans text-lg font-semibold text-foreground">
+          {title}
+        </h2>
+        <div className="text-sm text-foreground">{children}</div>
+        <div className="flex justify-end gap-2">
           <button
             type="button"
             onClick={onCancel}
-            className="h-10 w-[90px] cursor-pointer rounded-[var(--udon-radius-md)] border border-[var(--udon-line-strong)] text-sm text-[var(--udon-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)]"
+            className="h-10 rounded-md border border-input bg-background px-4 text-sm font-medium text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-background focus-visible:ring-ring hover:bg-accent/50"
           >
             {cancelLabel}
           </button>
@@ -98,8 +106,10 @@ export function Modal({
             type="button"
             onClick={onConfirm}
             className={cn(
-              "h-10 w-[90px] cursor-pointer rounded-[var(--udon-radius-md)] text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--udon-accent)] focus-visible:ring-offset-2",
-              destructive ? "bg-[var(--udon-accent)]" : "bg-[var(--udon-primary)]",
+              "h-10 rounded-md px-4 text-sm font-semibold shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-background focus-visible:ring-ring",
+              destructive
+                ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                : "bg-primary text-primary-foreground hover:bg-primary/90",
             )}
           >
             {confirmLabel}
@@ -122,17 +132,17 @@ export function LoadingSpinner({ size = "md", label = "読み込み中", overlay
       role="status"
       className={cn(
         "inline-flex items-center gap-3",
-        overlay && "rounded-[var(--udon-radius-md)] bg-[var(--udon-panel)] p-4",
+        overlay && "rounded-md border border-input bg-background p-4 shadow-sm",
       )}
     >
       <span
         aria-hidden
         className={cn(
-          "animate-spin rounded-full border-2 border-[var(--udon-line-strong)] border-t-[var(--udon-primary)]",
-          size === "sm" ? "size-7" : "size-12",
+          "animate-spin shrink-0 rounded-full border-2 border-input border-t-primary",
+          size === "sm" ? "size-6" : "size-8",
         )}
       />
-      <span className="text-sm text-[var(--udon-muted)]">{label}</span>
+      <span className="text-sm text-muted-foreground">{label}</span>
     </span>
   );
 }
