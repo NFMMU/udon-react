@@ -78,6 +78,29 @@ export function DrawerContent({
   const [isExiting, setIsExiting] = React.useState(false);
   // 一度でも開いたことがあるか。初期閉状態では何も描画しないために使用する。
   const [hasBeenOpen, setHasBeenOpen] = React.useState(false);
+  const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wasOpenRef = React.useRef(open);
+
+  // open の true → false 遷移では退場アニメーション用に既存の DOM を 300ms 間保持し、
+  // false → true 遷移では「開いた記録」を付ける。setState をレンダー中に同期的に行い、
+  // open=false の最初のレンダーで即座に null を返してパネルを unmount するのを防ぐ。
+  if (open !== wasOpenRef.current) {
+    if (open) {
+      setHasBeenOpen(true);
+      setIsExiting(false);
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    } else if (hasBeenOpen) {
+      setIsExiting(true);
+      timerRef.current = setTimeout(() => {
+        setIsExiting(false);
+        timerRef.current = null;
+      }, 300);
+    }
+    wasOpenRef.current = open;
+  }
 
   React.useEffect(() => {
     if (!open) return;
@@ -91,21 +114,14 @@ export function DrawerContent({
     return () => document.removeEventListener("keydown", handleEscape);
   }, [open, onOpenChange, onClose]);
 
-  // 閉じるアニメーションを有効にするため、open=false 時に即座に unmount しない。
-  // 一度も開いていない場合は描画せず、開状態から閉じる場合だけ既存パネルをタイマー完了まで保持する。
   React.useEffect(() => {
-    if (open) {
-      setHasBeenOpen(true);
-      setIsExiting(false);
-      return;
-    }
-    if (hasBeenOpen) {
-      setIsExiting(true);
-      const timer = setTimeout(() => setIsExiting(false), 300);
-      return () => clearTimeout(timer);
-    }
-    return;
-  }, [open, hasBeenOpen]);
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, []);
 
   if (!hasBeenOpen || (!open && !isExiting)) return null;
 

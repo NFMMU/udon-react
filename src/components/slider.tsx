@@ -60,13 +60,16 @@ export function Slider({
     return Math.max(snapped, min);
   };
 
+  // 値を [min, max] にクランプする。トラック外へのドラッグも End キー等と同じ規則で扱うために使用する。
+  const clampValue = (v: number) => Math.max(min, Math.min(max, v));
+
   const handleMouseDown = (e: React.MouseEvent) => {
     if (disabled) return;
     e.preventDefault();
     (e.currentTarget as HTMLElement).focus();
     const rect = e.currentTarget.getBoundingClientRect();
     const percentage = (e.clientX - rect.left) / rect.width;
-    const newValue = snapValue(min + percentage * (max - min));
+    const newValue = snapValue(clampValue(min + percentage * (max - min)));
     setInternalValue(newValue);
     onValueChange?.(newValue);
 
@@ -74,7 +77,7 @@ export function Slider({
       if (disabled) return;
       const currentRect = sliderRef.current?.getBoundingClientRect() ?? rect;
       const movePercentage = (moveEvent.clientX - currentRect.left) / currentRect.width;
-      const moveValue = snapValue(min + movePercentage * (max - min));
+      const moveValue = snapValue(clampValue(min + movePercentage * (max - min)));
       setInternalValue(moveValue);
       onValueChange?.(moveValue);
     };
