@@ -1,5 +1,5 @@
 import * as React from "react";
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { TagItem } from "./display";
 
 const meta = {
