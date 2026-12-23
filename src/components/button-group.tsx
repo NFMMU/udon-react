@@ -12,7 +12,7 @@ export function ButtonGroup({ size = "md", variant, className, children, ...prop
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-2 rounded-md border border-input bg-background p-1 text-sm font-medium ring-offset-background",
+        "inline-flex items-center gap-1 rounded-md border border-input bg-background p-1 text-sm font-medium ring-offset-background",
         variant === "outline" ? "" : "",
         className,
       )}

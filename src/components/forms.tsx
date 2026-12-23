@@ -119,14 +119,14 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
         <svg
           viewBox="0 0 24 24"
           aria-hidden
-          className="pointer-events-none absolute size-5 text-primary-foreground opacity-0 peer-checked:opacity-100"
+          className="pointer-events-none absolute h-4 w-4 text-primary-foreground opacity-0 peer-checked:opacity-100"
           fill="none"
           stroke="currentColor"
           strokeWidth={3}
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <path d="M5 12l2.5 2.5L19 7" />
+          <path d="M5 12l5 5L19 7" />
         </svg>
       </span>
       <span>{label}</span>

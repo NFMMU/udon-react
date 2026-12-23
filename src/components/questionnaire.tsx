@@ -42,7 +42,7 @@ export function Questionnaire({
 
   if (submitted) {
     return (
-      <div className="flex flex-col gap-4 max-w-lg mx-auto">
+      <div className="flex flex-col gap-4 max-w-2xl mx-auto">
         <h3 className="text-lg font-semibold text-foreground">{title}</h3>
         <div className="bg-success/10 border border-success rounded-lg p-4">
           <p className="text-success text-sm font-medium">回答を送信しました。</p>
@@ -52,7 +52,7 @@ export function Questionnaire({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-6 max-w-lg mx-auto">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-6 max-w-2xl mx-auto">
       <div>
         <h3 className="text-lg font-semibold text-foreground">{title}</h3>
         {description ? (

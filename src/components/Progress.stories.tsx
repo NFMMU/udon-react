@@ -33,3 +33,27 @@ export const Low: Story = {
   args: { value: 20 },
   render: (args) => <Progress {...args} className="w-64" />,
 };
+
+export const Indeterminate: Story = {
+  render: () => (
+    <div className="flex flex-col gap-2 w-64">
+      <div className="relative h-4 w-full overflow-hidden rounded-full border bg-secondary shadow">
+        <div className="h-full bg-primary animate-pulse" />
+      </div>
+      <p className="text-xs text-muted-foreground">読み込み中...</p>
+    </div>
+  ),
+};
+
+export const WithLabel: Story = {
+  args: { value: 65 },
+  render: (args) => (
+    <div className="flex flex-col gap-1 w-64">
+      <Progress {...args} />
+      <div className="flex justify-between text-xs text-foreground">
+        <span>処理状況</span>
+        <span>{args.value}%</span>
+      </div>
+    </div>
+  ),
+};

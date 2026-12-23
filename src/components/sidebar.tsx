@@ -80,7 +80,8 @@ export function SidebarTrigger({ className, ...props }: SidebarTriggerProps) {
       onClick={() => onCollapseChange(!collapsed)}
       aria-label={collapsed ? "サイドバーを開く" : "サイドバーを閉じる"}
       className={cn(
-        "flex items-center justify-center h-12 w-full rounded-md transition-colors hover:bg-accent focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+        "flex items-center justify-center h-12 rounded-md transition-colors hover:bg-accent focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+        collapsed ? "w-full" : "w-12",
         className,
       )}
       {...props}

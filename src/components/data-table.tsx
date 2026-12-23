@@ -45,7 +45,7 @@ export function DataTable<T extends Record<string, unknown>>({
             {columns.map((col) => (
               <th
                 key={String(col.key)}
-                className="h-12 px-4 text-left align-middle text-xs font-medium text-muted-foreground border-b border-border"
+                className="h-12 px-4 text-left align-middle text-xs font-medium text-muted-foreground border-b border-border/50"
               >
                 {col.header}
               </th>
@@ -71,7 +71,7 @@ export function DataTable<T extends Record<string, unknown>>({
                 )}
               >
                 {selectable ? (
-                  <td className="p-4 align-middle border-b border-border">
+                  <td className="p-4 align-middle border-b border-border/50">
                     <input
                       type="checkbox"
                       className="h-4 w-4 shrink-0 rounded border-input bg-background text-primary ring-offset-background"
@@ -87,7 +87,7 @@ export function DataTable<T extends Record<string, unknown>>({
                 {columns.map((col) => (
                   <td
                     key={String(col.key)}
-                    className="p-4 align-middle border-b border-border"
+                    className="p-4 align-middle border-b border-border/50"
                   >
                     {String(row[col.key])}
                   </td>
