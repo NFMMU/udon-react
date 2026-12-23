@@ -13,6 +13,53 @@ export interface SliderProps extends React.HTMLAttributes<HTMLDivElement> {
   disabled?: boolean;
 }
 
+// 必要な小数桁数を求める。指数表記（2.5e-7 など）も考慮する。
+export const decimalPlaces = (n: number): number => {
+  const s = String(n);
+  if (/[eE]/.test(s)) {
+    const [mantissa, exponent] = s.split(/[eE]/);
+    const exp = Number(exponent);
+    const mDecimals = mantissa.includes(".") ? mantissa.split(".")[1].length : 0;
+    return Math.max(0, mDecimals - exp);
+  }
+  const i = s.indexOf(".");
+  return i < 0 ? 0 : s.length - i - 1;
+};
+
+// 値を [min, max] にクランプする。
+export const clampValue = (v: number, min: number, max: number): number =>
+  Math.max(min, Math.min(max, v));
+
+// 値を指定された精度で丸める。小数刻みの計算で浮動小数点誤差を防ぐために使用する。
+export const roundToPrecision = (v: number, step: number, min: number): number => {
+  const safeStep = step && Number.isFinite(step) ? Math.abs(step) : 1;
+  const precision = Math.max(decimalPlaces(safeStep), decimalPlaces(min));
+  if (precision === 0) return v;
+  const scale = 10 ** precision;
+  return Math.round(v * scale) / scale;
+};
+
+// max 以下の最大の刻み値を返す（ネイティブ range 入力と同じ規則）。
+// ポインター・End・矢印キーのすべてでこの関数を通すことで選択規則を一致させる。
+// 小数の刻みでも浮動小数点誤差（0.3 / 0.1 = 2.999…）で階段をひとつ下に飛ばさないよう、
+// 商を roundToPrecision してから整数化する。
+export const snapValue = (
+  value: number,
+  min: number,
+  max: number,
+  step: number,
+): number => {
+  const safeStep = step && Number.isFinite(step) ? Math.abs(step) : 1;
+  const quotient = roundToPrecision((value - min) / safeStep, step, min);
+  const steps = Math.floor(quotient);
+  let snapped = min + steps * safeStep;
+  snapped = roundToPrecision(snapped, step, min);
+  if (snapped > max) {
+    return Math.max(snapped - safeStep, min);
+  }
+  return Math.max(snapped, min);
+};
+
 export function Slider({
   value,
   defaultValue,
@@ -29,47 +76,13 @@ export function Slider({
   const [internalValue, setInternalValue] = React.useState(defaultValue ?? min);
   const currentValue = value !== undefined ? value : internalValue;
 
-  const decimalPlaces = (n: number) => {
-    const s = String(n);
-    // 指数表記（2.5e-7 など）を考慮して、必要な小数桁数を仮数と指数から求める
-    if (/[eE]/.test(s)) {
-      const [mantissa, exponent] = s.split(/[eE]/);
-      const exp = Number(exponent);
-      const mDecimals = mantissa.includes(".") ? mantissa.split(".")[1].length : 0;
-      return Math.max(0, mDecimals - exp);
-    }
-    const i = s.indexOf(".");
-    return i < 0 ? 0 : s.length - i - 1;
-  };
-  const precision = Math.max(decimalPlaces(safeStep), decimalPlaces(min));
-  const roundToPrecision = (v: number) => {
-    if (precision === 0) return v;
-    const scale = 10 ** precision;
-    return Math.round(v * scale) / scale;
-  };
-
-  const snapValue = (value: number) => {
-    // max 以下の最大の刻み値を返す（ネイティブ range 入力と同じ規則）。
-    // ポインター・End・矢印キーのすべてでこの関数を通すことで選択規則を一致させる。
-    const steps = Math.floor((value - min) / safeStep);
-    let snapped = min + steps * safeStep;
-    snapped = roundToPrecision(snapped);
-    if (snapped > max) {
-      return Math.max(snapped - safeStep, min);
-    }
-    return Math.max(snapped, min);
-  };
-
-  // 値を [min, max] にクランプする。トラック外へのドラッグも End キー等と同じ規則で扱うために使用する。
-  const clampValue = (v: number) => Math.max(min, Math.min(max, v));
-
   const handleMouseDown = (e: React.MouseEvent) => {
     if (disabled) return;
     e.preventDefault();
     (e.currentTarget as HTMLElement).focus();
     const rect = e.currentTarget.getBoundingClientRect();
     const percentage = (e.clientX - rect.left) / rect.width;
-    const newValue = snapValue(clampValue(min + percentage * (max - min)));
+    const newValue = snapValue(clampValue(min + percentage * (max - min), min, max), min, max, step);
     setInternalValue(newValue);
     onValueChange?.(newValue);
 
@@ -77,7 +90,7 @@ export function Slider({
       if (disabled) return;
       const currentRect = sliderRef.current?.getBoundingClientRect() ?? rect;
       const movePercentage = (moveEvent.clientX - currentRect.left) / currentRect.width;
-      const moveValue = snapValue(clampValue(min + movePercentage * (max - min)));
+      const moveValue = snapValue(clampValue(min + movePercentage * (max - min), min, max), min, max, step);
       setInternalValue(moveValue);
       onValueChange?.(moveValue);
     };
@@ -94,10 +107,10 @@ export function Slider({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (disabled) return;
     let newValue = currentValue;
-    if (e.key === "ArrowLeft") newValue = snapValue(roundToPrecision(currentValue - safeStep));
-    if (e.key === "ArrowRight") newValue = snapValue(roundToPrecision(currentValue + safeStep));
+    if (e.key === "ArrowLeft") newValue = snapValue(roundToPrecision(currentValue - safeStep, step, min), min, max, step);
+    if (e.key === "ArrowRight") newValue = snapValue(roundToPrecision(currentValue + safeStep, step, min), min, max, step);
     if (e.key === "Home") newValue = min;
-    if (e.key === "End") newValue = snapValue(max);
+    if (e.key === "End") newValue = snapValue(max, min, max, step);
     if (newValue !== currentValue) {
       e.preventDefault();
       setInternalValue(newValue);

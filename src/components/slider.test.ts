@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { snapValue, clampValue, roundToPrecision } from "./slider";
+
+describe("snapValue", () => {
+  it("min=0, max=10, step=3 で End は 9 を返す", () => {
+    expect(snapValue(10, 0, 10, 3)).toBe(9);
+  });
+
+  it("min=0, max=10, step=3 でトラック右端クリック（クランプ後 10）は 9 を返す", () => {
+    expect(snapValue(clampValue(20, 0, 10), 0, 10, 3)).toBe(9);
+  });
+
+  it("min=0, max=0.4, step=0.1 で End は 0.4 を返す", () => {
+    expect(snapValue(0.4, 0, 0.4, 0.1)).toBe(0.4);
+  });
+
+  it("min=0, max=0.4, step=0.1 で 0.2 から ArrowRight は 0.3 を返す", () => {
+    expect(snapValue(roundToPrecision(0.2 + 0.1, 0.1, 0), 0, 0.4, 0.1)).toBe(0.3);
+  });
+
+  it("min=0, max=0.4, step=0.1 で 0.3 は浮動小数点誤差に影響されず 0.3 を返す", () => {
+    expect(snapValue(0.3, 0, 0.4, 0.1)).toBe(0.3);
+  });
+
+  it("min=0, max=100, step=1 で通常の整数値は正しくスナップする", () => {
+    expect(snapValue(37, 0, 100, 1)).toBe(37);
+    expect(snapValue(37.5, 0, 100, 1)).toBe(37);
+  });
+
+  it("clampValue は範囲外を [min, max] にクランプする", () => {
+    expect(clampValue(-5, 0, 10)).toBe(0);
+    expect(clampValue(15, 0, 10)).toBe(10);
+    expect(clampValue(5, 0, 10)).toBe(5);
+  });
+});

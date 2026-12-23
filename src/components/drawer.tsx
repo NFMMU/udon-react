@@ -77,7 +77,8 @@ export function DrawerContent({
   const { open, onOpenChange } = useDrawer();
   const [isExiting, setIsExiting] = React.useState(false);
   // 一度でも開いたことがあるか。初期閉状態では何も描画しないために使用する。
-  const [hasBeenOpen, setHasBeenOpen] = React.useState(false);
+  // 初期状態が open=true の場合も即座に表示するため、初期値を open で初期化する。
+  const [hasBeenOpen, setHasBeenOpen] = React.useState(open);
   const timerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const wasOpenRef = React.useRef(open);
 
