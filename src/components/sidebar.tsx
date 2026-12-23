@@ -104,8 +104,21 @@ export interface SidebarContentProps extends React.HTMLAttributes<HTMLDivElement
 
 export function SidebarContent({ className, ...props }: SidebarContentProps) {
   const { collapsed } = useSidebar();
+  const ref = React.useRef<HTMLDivElement>(null);
+
+  // React 18.3.1 は未知の属性に渡された boolean を DOM に出力しないため、
+  // ref 経由で DOM の `inert` プロパティを直接更新し、再展開時に解除する。
+  React.useEffect(() => {
+    const el = ref.current;
+    if (el) el.inert = collapsed;
+    return () => {
+      if (el) el.inert = false;
+    };
+  }, [collapsed]);
+
   return (
     <div
+      ref={ref}
       className={cn(
         "flex h-full flex-col transition-all duration-300 ease-in-out",
         collapsed
@@ -113,8 +126,6 @@ export function SidebarContent({ className, ...props }: SidebarContentProps) {
           : "gap-4 p-4",
         className,
       )}
-      // @ts-expect-error React 18 の DOM 型には `inert` が未定義だが、小文字属性としてレンダリングされる
-      inert={collapsed}
       {...props}
     />
   );

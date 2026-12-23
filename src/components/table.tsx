@@ -47,7 +47,10 @@ export interface TableBodyProps extends React.HTMLAttributes<HTMLTableSectionEle
 export function TableBody({ className, ...props }: TableBodyProps) {
   return (
     <tbody
-      className={cn("[&_tr]:last:border-b-0", className)}
+      className={cn(
+        "[&_tr]:last:border-b-0 [&_tr:last-child>td]:border-b-0 [&_tr:last-child>th]:border-b-0",
+        className,
+      )}
       {...props}
     />
   );
@@ -58,7 +61,10 @@ export interface TableFooterProps extends React.HTMLAttributes<HTMLTableSectionE
 export function TableFooter({ className, ...props }: TableFooterProps) {
   return (
     <tfoot
-      className={cn("[&_tr]:border-b-0", className)}
+      className={cn(
+        "[&_tr]:border-b-0 [&_tr>td]:border-b-0 [&_tr>th]:border-b-0",
+        className,
+      )}
       {...props}
     />
   );

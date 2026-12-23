@@ -6,21 +6,39 @@ import { cn } from "../lib/cn";
 // ダイアログ間でスクロールロックを共有するための参照カウント。
 // 最初のロックで元の overflow を保存し、最後の解除でのみ復元する。
 let scrollLockCount = 0;
-let savedScrollOverflow = { html: "", body: "" };
+let savedScrollOverflow = {
+  html: { overflow: "", overflowX: "", overflowY: "" },
+  body: { overflow: "", overflowX: "", overflowY: "" },
+};
 
 function enableScrollLock() {
   if (typeof document === "undefined") return () => {};
   const html = document.documentElement;
   const body = document.body;
   if (scrollLockCount++ === 0) {
-    savedScrollOverflow = { html: html.style.overflow, body: body.style.overflow };
+    savedScrollOverflow = {
+      html: {
+        overflow: html.style.overflow,
+        overflowX: html.style.overflowX,
+        overflowY: html.style.overflowY,
+      },
+      body: {
+        overflow: body.style.overflow,
+        overflowX: body.style.overflowX,
+        overflowY: body.style.overflowY,
+      },
+    };
     html.style.overflow = "hidden";
     body.style.overflow = "hidden";
   }
   return () => {
     if (--scrollLockCount === 0) {
-      html.style.overflow = savedScrollOverflow.html;
-      body.style.overflow = savedScrollOverflow.body;
+      html.style.overflow = savedScrollOverflow.html.overflow;
+      html.style.overflowX = savedScrollOverflow.html.overflowX;
+      html.style.overflowY = savedScrollOverflow.html.overflowY;
+      body.style.overflow = savedScrollOverflow.body.overflow;
+      body.style.overflowX = savedScrollOverflow.body.overflowX;
+      body.style.overflowY = savedScrollOverflow.body.overflowY;
     }
   };
 }
@@ -131,12 +149,11 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
 
     return () => {
       unlock();
-      // 他のダイアログなどがフォーカスを持っている場合は復帰させない
-      if (
-        restoreTarget &&
-        document.activeElement &&
-        !ref.current?.contains(document.activeElement)
-      ) {
+      const dialogElement = ref.current;
+      const active = document.activeElement;
+      // 別のダイアログ内にフォーカスがある場合は移動させない。
+      // フォーカスが失われた（body または null）か、このダイアログ内にある（閉じることで失われる）場合だけ復帰する。
+      if (restoreTarget && (!active || active === document.body || dialogElement?.contains(active))) {
         restoreTarget.focus();
       }
     };

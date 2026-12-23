@@ -144,9 +144,15 @@ export interface IconProps extends Omit<React.SVGProps<SVGSVGElement>, "name" | 
   size?: number;
 }
 
-export function Icon({ name, size = 24, className, style, ...props }: IconProps) {
+export function Icon({ name, size, className, style, transform, ...props }: IconProps) {
   const iconKey = iconMap[name];
-  const sizeStyle = { width: size, height: size, ...style };
+  const sizeStyle = {
+    ...(size !== undefined ? { width: size, height: size } : {}),
+    ...style,
+    ...(transform ? { transform } : {}),
+  };
+  // 呼出側の className（h-5 w-5 など）が既定寸法を上書きできるよう、size-6 は既定として先に適用する
+  const classes = cn("size-6", className);
   if (!iconKey) {
     const body = fallbackIconPaths[name];
     if (!body) return null;
@@ -162,7 +168,7 @@ export function Icon({ name, size = 24, className, style, ...props }: IconProps)
         strokeLinecap="round"
         strokeLinejoin="round"
         aria-hidden
-        className={className}
+        className={classes}
         style={sizeStyle}
         dangerouslySetInnerHTML={{ __html: body }}
         {...props}
@@ -172,7 +178,7 @@ export function Icon({ name, size = 24, className, style, ...props }: IconProps)
   return (
     <FontAwesomeIcon
       icon={iconKey}
-      className={className}
+      className={classes}
       aria-hidden
       style={sizeStyle}
       {...props}

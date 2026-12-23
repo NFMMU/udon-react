@@ -31,6 +31,13 @@ export function Slider({
 
   const decimalPlaces = (n: number) => {
     const s = String(n);
+    // 指数表記（2.5e-7 など）を考慮して、必要な小数桁数を仮数と指数から求める
+    if (/[eE]/.test(s)) {
+      const [mantissa, exponent] = s.split(/[eE]/);
+      const exp = Number(exponent);
+      const mDecimals = mantissa.includes(".") ? mantissa.split(".")[1].length : 0;
+      return Math.max(0, mDecimals - exp);
+    }
     const i = s.indexOf(".");
     return i < 0 ? 0 : s.length - i - 1;
   };

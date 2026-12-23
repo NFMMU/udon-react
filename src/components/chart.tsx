@@ -45,9 +45,9 @@ export function Chart({
         <line x1={plotLeft} y1={20} x2={plotLeft} y2={height - 20} stroke="hsl(var(--border))" strokeWidth={1} />
         {/* X軸線 */}
         <line x1={plotLeft} y1={height - 20} x2={width} y2={height - 20} stroke="hsl(var(--border))" strokeWidth={1} />
-        {/* Y軸メモリとラベル */}
+        {/* Y軸メモリとラベル（描画と同じ domain を基準にし、小数を保持） */}
         {Array.from({ length: 5 }).map((_, i) => {
-          const tickValue = Math.round((maxValue * i) / 4);
+          const tickValue = (domain * i) / 4;
           const y = height - 20 - (i * (height - 40)) / 4;
           return (
             <g key={`y-tick-${i}`}>
