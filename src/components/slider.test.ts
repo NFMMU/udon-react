@@ -40,4 +40,26 @@ describe("snapValue", () => {
     expect(clampValue(15, 0, 10)).toBe(10);
     expect(clampValue(5, 0, 10)).toBe(5);
   });
+
+  it("step=1e-160 で roundToPrecision は Infinity にならない", () => {
+    expect(roundToPrecision(1e160, 1e-160, 0)).toBe(1e160);
+    expect(Number.isFinite(roundToPrecision(1e160, 1e-160, 0))).toBe(true);
+  });
+
+  it("step=1e-160 で End は有限値 1 を返す", () => {
+    expect(snapValue(1, 0, 1, 1e-160)).toBe(1);
+    expect(Number.isFinite(snapValue(1, 0, 1, 1e-160))).toBe(true);
+  });
+
+  it("max=10 の値 50 をクランプしてから ArrowRight は 10 を返す（範囲内復帰）", () => {
+    expect(
+      snapValue(roundToPrecision(clampValue(50, 0, 10) + 1, 1, 0), 0, 10, 1),
+    ).toBe(10);
+  });
+
+  it("max=10、step=3 でクランプ後の ArrowRight は 9 を返す", () => {
+    expect(
+      snapValue(roundToPrecision(clampValue(50, 0, 10) + 3, 3, 0), 0, 10, 3),
+    ).toBe(9);
+  });
 });

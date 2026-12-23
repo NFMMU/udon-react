@@ -36,6 +36,9 @@ export const roundToPrecision = (v: number, step: number, min: number): number =
   const precision = Math.max(decimalPlaces(safeStep), decimalPlaces(min));
   if (precision === 0) return v;
   const scale = 10 ** precision;
+  // step が極小（例: 1e-160）で scale が大きすぎる場合、v * scale が Infinity になり有限値をオーバーフローする。
+  // その場合は丸めをスキップして v をそのまま返す（0.3 / 0.1 のような通常の誤差補正は維持する）。
+  if (!Number.isFinite(v * scale)) return v;
   return Math.round(v * scale) / scale;
 };
 
@@ -106,9 +109,12 @@ export function Slider({
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (disabled) return;
+    // max の変更後などに内部値が [min, max] を外れている場合、
+    // 刻みを適用する前に値を範囲内に戻す。End キーやポインター操作の挙動は変更しない。
+    const clampedValue = clampValue(currentValue, min, max);
     let newValue = currentValue;
-    if (e.key === "ArrowLeft") newValue = snapValue(roundToPrecision(currentValue - safeStep, step, min), min, max, step);
-    if (e.key === "ArrowRight") newValue = snapValue(roundToPrecision(currentValue + safeStep, step, min), min, max, step);
+    if (e.key === "ArrowLeft") newValue = snapValue(roundToPrecision(clampedValue - safeStep, step, min), min, max, step);
+    if (e.key === "ArrowRight") newValue = snapValue(roundToPrecision(clampedValue + safeStep, step, min), min, max, step);
     if (e.key === "Home") newValue = min;
     if (e.key === "End") newValue = snapValue(max, min, max, step);
     if (newValue !== currentValue) {

@@ -185,12 +185,16 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
       <div
         ref={ref}
         tabIndex={-1}
+        // メニュー外の本文クリックも document に届くよう、ここでは伝播を止めない。
+        // コンテキストメニューの閉鎖処理は document のクリックに依存するため、
+        // メニュー外クリックでも document にイベントを届けることでメニューを閉じられるようにする。
+        // ダイアログ背景（onOpenChange）とは別の要素なので、ここで伝播を止めなくても背景クリックには影響しない。
         onClick={(e) => {
-          // メニュー項目クリックは document に届くよう伝播を止めず、メニューを閉じられるようにする。
-          // メニュー以外のダイアログ内クリックは親要素に伝播しない。
           const target = e.target as HTMLElement | null;
-          if (!target?.closest('[role="menu"], [role="menuitem"]')) {
-            e.stopPropagation();
+          // メニュー項目そのものをクリックした場合は項目選択時の閉鎖を維持し、
+          // それ以外のダイアログ内クリックは document に伝播させる。
+          if (target?.closest('[role="menuitem"]')) {
+            return;
           }
         }}
         className={cn(

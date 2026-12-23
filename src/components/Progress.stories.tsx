@@ -15,22 +15,22 @@ export const Default: Story = {
 };
 
 export const Small: Story = {
-  args: { value: 40 },
+  args: { value: 40, "aria-label": "小さな進捗バー" },
   render: (args) => <Progress {...args} className="h-2 w-64" />,
 };
 
 export const Large: Story = {
-  args: { value: 80 },
+  args: { value: 80, "aria-label": "大きな進捗バー" },
   render: (args) => <Progress {...args} className="h-8 w-64" />,
 };
 
 export const Complete: Story = {
-  args: { value: 100 },
+  args: { value: 100, "aria-label": "完了した進捗バー" },
   render: (args) => <Progress {...args} className="w-64" />,
 };
 
 export const Low: Story = {
-  args: { value: 20 },
+  args: { value: 20, "aria-label": "進捗が少ない進捗バー" },
   render: (args) => <Progress {...args} className="w-64" />,
 };
 
@@ -52,7 +52,7 @@ export const Indeterminate: Story = {
 };
 
 export const WithLabel: Story = {
-  args: { value: 65 },
+  args: { value: 65, "aria-label": "処理状況" },
   render: (args) => (
     <div className="flex flex-col gap-1 w-64">
       <Progress {...args} />
