@@ -75,6 +75,7 @@ export function DrawerContent({
   ...props
 }: DrawerContentProps) {
   const { open, onOpenChange } = useDrawer();
+  const [isExiting, setIsExiting] = React.useState(false);
 
   React.useEffect(() => {
     if (!open) return;
@@ -88,7 +89,18 @@ export function DrawerContent({
     return () => document.removeEventListener("keydown", handleEscape);
   }, [open, onOpenChange, onClose]);
 
-  if (!open) return null;
+  // 閉じるアニメーションを有効にするため、open=false 時に即座に unmount しない
+  React.useEffect(() => {
+    if (open) {
+      setIsExiting(false);
+      return;
+    }
+    setIsExiting(true);
+    const timer = setTimeout(() => setIsExiting(false), 300);
+    return () => clearTimeout(timer);
+  }, [open]);
+
+  if (!open && !isExiting) return null;
 
   return React.createElement(
     React.Fragment,
@@ -103,7 +115,7 @@ export function DrawerContent({
         className: cn(
           "fixed inset-y-0 z-50 flex flex-col w-[90vw] max-w-[420px] shadow-lg ring-1 ring-black ring-opacity-5 transition-transform duration-300 ease-in-out",
           side === "right" ? "right-0" : "left-0",
-          side === "right" && !open ? "translate-x-full" : side === "left" && !open ? "-translate-x-full" : "translate-x-0",
+          isExiting ? (side === "right" ? "translate-x-full" : "-translate-x-full") : "translate-x-0",
           className,
         ),
         role: "dialog",
