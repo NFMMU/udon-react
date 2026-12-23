@@ -22,6 +22,14 @@ describe("snapValue", () => {
     expect(snapValue(0.3, 0, 0.4, 0.1)).toBe(0.3);
   });
 
+  it("min=0, max=0.7, step=0.3 で End は 0.6 を返す（max は刻み値にない）", () => {
+    expect(snapValue(0.7, 0, 0.7, 0.3)).toBe(0.6);
+  });
+
+  it("min=0, max=0.7, step=0.3 で 0.6 から ArrowRight は 0.6 を返す（減算後の浮動小数点誤差を丸める）", () => {
+    expect(snapValue(roundToPrecision(0.6 + 0.3, 0.3, 0), 0, 0.7, 0.3)).toBe(0.6);
+  });
+
   it("min=0, max=100, step=1 で通常の整数値は正しくスナップする", () => {
     expect(snapValue(37, 0, 100, 1)).toBe(37);
     expect(snapValue(37.5, 0, 100, 1)).toBe(37);

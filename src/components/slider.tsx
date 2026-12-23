@@ -55,7 +55,7 @@ export const snapValue = (
   let snapped = min + steps * safeStep;
   snapped = roundToPrecision(snapped, step, min);
   if (snapped > max) {
-    return Math.max(snapped - safeStep, min);
+    return Math.max(roundToPrecision(snapped - safeStep, step, min), min);
   }
   return Math.max(snapped, min);
 };
