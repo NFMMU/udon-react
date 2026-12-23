@@ -23,9 +23,9 @@ jobs:
       - name: Use npm with trusted publishing support
         run: npm install -g npm@11
 
-      - run: npm ci
+      - run: pnpm ci
 
-      - run: npm run build
+      - run: pnpm run build
 
       # プレリリース（v0.1.2-rc.0 など）は rc タグ、安定版は latest として公開する。
-      - run: npm publish --access public --provenance --tag ${{ contains(github.ref_name, '-') && 'rc' || 'latest' }}
+      - run: pnpm publish --access public --provenance --tag ${{ contains(github.ref_name, '-') && 'rc' || 'latest' }}
