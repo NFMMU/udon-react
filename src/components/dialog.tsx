@@ -3,6 +3,28 @@
 import * as React from "react";
 import { cn } from "../lib/cn";
 
+// ダイアログ間でスクロールロックを共有するための参照カウント。
+// 最初のロックで元の overflow を保存し、最後の解除でのみ復元する。
+let scrollLockCount = 0;
+let savedScrollOverflow = { html: "", body: "" };
+
+function enableScrollLock() {
+  if (typeof document === "undefined") return () => {};
+  const html = document.documentElement;
+  const body = document.body;
+  if (scrollLockCount++ === 0) {
+    savedScrollOverflow = { html: html.style.overflow, body: body.style.overflow };
+    html.style.overflow = "hidden";
+    body.style.overflow = "hidden";
+  }
+  return () => {
+    if (--scrollLockCount === 0) {
+      html.style.overflow = savedScrollOverflow.html;
+      body.style.overflow = savedScrollOverflow.body;
+    }
+  };
+}
+
 const DialogContext = React.createContext<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -68,41 +90,80 @@ export interface DialogContentProps extends React.HTMLAttributes<HTMLDivElement>
 
 export function DialogContent({ onClose, className, children, ...props }: DialogContentProps) {
   const { open, onOpenChange } = useDialog();
+  const ref = React.useRef<HTMLDivElement>(null);
+  const previousActiveElement = React.useRef<HTMLElement | null>(null);
+  const prevOpen = React.useRef(false);
+  const onCloseRef = React.useRef(onClose);
+  onCloseRef.current = onClose;
 
+  // ダイアログを開く直前 (autoFocus 要素がマウントする前) のフォーカス要素を保存。
+  // 閉じたときに元の要素へフォーカスを戻す。SSR では document を参照しない。
+  if (open && !prevOpen.current && typeof document !== "undefined") {
+    previousActiveElement.current = document.activeElement as HTMLElement | null;
+  }
+  prevOpen.current = open;
+
+  // Escape キーでダイアログを閉じる (onClose のインライン関数変更で effect が再実行されないよう ref を使う)
   React.useEffect(() => {
     if (!open) return;
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onOpenChange(false);
-        onClose?.();
+        onCloseRef.current?.();
       }
     };
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [open, onOpenChange, onClose]);
+  }, [open, onOpenChange]);
+
+  React.useEffect(() => {
+    if (!open) return;
+
+    const unlock = enableScrollLock();
+
+    // 開いた時点での復帰先をクリーンアップまで保持
+    const restoreTarget = previousActiveElement.current;
+
+    // autoFocus 要素がすでにフォーカス済みなら移動させない
+    if (!ref.current?.contains(document.activeElement)) {
+      ref.current?.focus();
+    }
+
+    return () => {
+      unlock();
+      // 他のダイアログなどがフォーカスを持っている場合は復帰させない
+      if (
+        restoreTarget &&
+        document.activeElement &&
+        !ref.current?.contains(document.activeElement)
+      ) {
+        restoreTarget.focus();
+      }
+    };
+  }, [open]);
 
   if (!open) return null;
 
-  return React.createElement(
-    React.Fragment,
-    null,
-    React.createElement("div", {
-      className: "fixed inset-0 z-50 bg-background/80 backdrop-blur-sm",
-      onClick: () => onOpenChange(false),
-    }),
-    React.createElement(
-      "div",
-      {
-        className: cn(
+  return (
+    <>
+      <div
+        className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm"
+        onClick={() => onOpenChange(false)}
+      />
+      <div
+        ref={ref}
+        tabIndex={-1}
+        className={cn(
           "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg rounded-lg ring-1 ring-black ring-opacity-5 sm:rounded-lg",
           className,
-        ),
-        role: "dialog",
-        "aria-modal": true,
-        ...props,
-      },
-      children,
-    ),
+        )}
+        role="dialog"
+        aria-modal={true}
+        {...props}
+      >
+        {children}
+      </div>
+    </>
   );
 }
 
@@ -170,7 +231,10 @@ export function DialogClose({ className, onClose, ...props }: DialogCloseProps) 
       )}
       {...props}
     >
-      <span className="line-through">×</span>
+      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M18 6 L6 18" />
+        <path d="M6 6 l12 12" />
+      </svg>
       <span className="sr-only">閉じる</span>
     </button>
   );

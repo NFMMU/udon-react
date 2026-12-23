@@ -102,8 +102,8 @@ export function DrawerContent({
       {
         className: cn(
           "fixed inset-y-0 z-50 flex flex-col max-w-full w-[75%] shadow-lg ring-1 ring-black ring-opacity-5 transition-transform duration-300 ease-in-out",
-          side === "right" ? "right-0 translate-x-0 sm:translate-x-0" : "translate-x-full sm:translate-x-0",
-          side === "left" ? "left-0 translate-x-0 sm:translate-x-0" : "-translate-x-full sm:translate-x-0",
+          side === "right" ? "right-0" : "left-0",
+          side === "right" && !open ? "translate-x-full" : side === "left" && !open ? "-translate-x-full" : "translate-x-0",
           className,
         ),
         role: "dialog",
@@ -179,7 +179,10 @@ export function DrawerClose({ className, onClose, ...props }: DrawerCloseProps) 
       )}
       {...props}
     >
-      <span className="line-through">×</span>
+      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M18 6 L6 18" />
+        <path d="M6 6 l12 12" />
+      </svg>
       <span className="sr-only">閉じる</span>
     </button>
   );

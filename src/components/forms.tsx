@@ -119,14 +119,14 @@ export const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(functi
         <svg
           viewBox="0 0 24 24"
           aria-hidden
-          className="pointer-events-none absolute size-4 text-primary-foreground opacity-0 peer-checked:opacity-100"
+          className="pointer-events-none absolute size-5 text-primary-foreground opacity-0 peer-checked:opacity-100"
           fill="none"
           stroke="currentColor"
           strokeWidth={3}
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <path d="M4 12l8 8-6-6" />
+          <path d="M5 12l2.5 2.5L19 7" />
         </svg>
       </span>
       <span>{label}</span>
@@ -187,8 +187,8 @@ export const Switch = React.forwardRef<HTMLInputElement, SwitchProps>(function S
         />
         <span
           className={cn(
-            "pointer-events-none block size-6 top-1 rounded-full bg-background shadow ring-0 transition-transform",
-            "peer-checked:translate-x-5 peer-checked:border-primary",
+            "pointer-events-none block size-5 top-[2px] translate-x-[2px] rounded-full bg-background shadow ring-0 transition-transform",
+            "peer-checked:translate-x-5",
           )}
         />
       </span>

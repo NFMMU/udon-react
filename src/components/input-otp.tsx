@@ -54,7 +54,8 @@ export function InputOTP({
           onFocus={(e) => e.currentTarget.select()}
           inputMode="numeric"
           className={cn(
-            "flex-1 appearance-none text-center rounded-md border border-input bg-background px-3 py-2 text-sm font-mono text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+            "appearance-none text-center rounded-md border border-input bg-background px-3 py-2 text-sm font-mono text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+            length <= 6 ? "w-10 h-10" : "w-8 h-8",
             className,
           )}
         />

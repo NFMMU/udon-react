@@ -87,12 +87,14 @@ export function SidebarTrigger({ className, ...props }: SidebarTriggerProps) {
     >
       <svg
         viewBox="0 0 24 24"
-        className="h-4 w-4"
+        className={cn("h-4 w-4 transition-transform duration-300 ease-in-out", collapsed ? "rotate-180" : "")}
         fill="none"
         stroke="currentColor"
         strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       >
-        <path d="M20 35H4l-2-3m5 9l2-3m-5-5V8m0 0L4 5m7 7l2 3m-2 3v8m0 0L8 19m7-3h2m-2 0l2-3m2 3v-8m0 0L12 5" />
+        <polyline points="15 18 9 12 15 6" />
       </svg>
     </button>
   );
@@ -105,10 +107,14 @@ export function SidebarContent({ className, ...props }: SidebarContentProps) {
   return (
     <div
       className={cn(
-        "flex h-full flex-col p-4",
-        collapsed ? "gap-2" : "gap-4",
+        "flex h-full flex-col transition-all duration-300 ease-in-out",
+        collapsed
+          ? "gap-1 px-0 w-0 min-w-0 overflow-hidden opacity-0 pointer-events-none select-none"
+          : "gap-4 p-4",
         className,
       )}
+      // @ts-expect-error React 18 の DOM 型には `inert` が未定義だが、小文字属性としてレンダリングされる
+      inert={collapsed}
       {...props}
     />
   );

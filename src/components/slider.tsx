@@ -24,25 +24,44 @@ export function Slider({
   className,
   ...props
 }: SliderProps) {
+  const safeStep = step && Number.isFinite(step) ? Math.abs(step) : 1;
+  const sliderRef = React.useRef<HTMLDivElement>(null);
   const [internalValue, setInternalValue] = React.useState(defaultValue ?? min);
   const currentValue = value !== undefined ? value : internalValue;
+
+  const decimalPlaces = (n: number) => {
+    const s = String(n);
+    const i = s.indexOf(".");
+    return i < 0 ? 0 : s.length - i - 1;
+  };
+  const precision = Math.max(decimalPlaces(safeStep), decimalPlaces(min));
+  const roundToPrecision = (v: number) => {
+    if (precision === 0) return v;
+    const scale = 10 ** precision;
+    return Math.round(v * scale) / scale;
+  };
+
+  const snapValue = (value: number) => {
+    const steps = Math.round((value - min) / safeStep);
+    let snapped = min + steps * safeStep;
+    snapped = roundToPrecision(snapped);
+    return Math.min(Math.max(snapped, min), max);
+  };
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (disabled) return;
     e.preventDefault();
+    (e.currentTarget as HTMLElement).focus();
     const rect = e.currentTarget.getBoundingClientRect();
     const percentage = (e.clientX - rect.left) / rect.width;
-    const newValue = Math.min(Math.max(min + percentage * (max - min), min), max);
+    const newValue = snapValue(min + percentage * (max - min));
     setInternalValue(newValue);
     onValueChange?.(newValue);
 
     const handleMouseMove = (moveEvent: MouseEvent) => {
-      const moveRect = e.currentTarget.getBoundingClientRect();
-      const movePercentage = (moveEvent.clientX - moveRect.left) / moveRect.width;
-      const moveValue = Math.min(
-        Math.max(min + movePercentage * (max - min), min),
-        max,
-      );
+      const currentRect = sliderRef.current?.getBoundingClientRect() ?? rect;
+      const movePercentage = (moveEvent.clientX - currentRect.left) / currentRect.width;
+      const moveValue = snapValue(min + movePercentage * (max - min));
       setInternalValue(moveValue);
       onValueChange?.(moveValue);
     };
@@ -59,8 +78,8 @@ export function Slider({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (disabled) return;
     let newValue = currentValue;
-    if (e.key === "ArrowLeft") newValue = Math.max(currentValue - step, min);
-    if (e.key === "ArrowRight") newValue = Math.min(currentValue + step, max);
+    if (e.key === "ArrowLeft") newValue = Math.max(roundToPrecision(currentValue - safeStep), min);
+    if (e.key === "ArrowRight") newValue = Math.min(roundToPrecision(currentValue + safeStep), max);
     if (e.key === "Home") newValue = min;
     if (e.key === "End") newValue = max;
     if (newValue !== currentValue) {
@@ -74,6 +93,7 @@ export function Slider({
 
   return (
     <div
+      ref={sliderRef}
       onMouseDown={handleMouseDown}
       onKeyDown={handleKeyDown}
       role="slider"
@@ -82,7 +102,7 @@ export function Slider({
       aria-valuemax={max}
       tabIndex={disabled ? undefined : 0}
       className={cn(
-        "relative flex w-full touch-none select-none items-center rounded-full bg-secondary",
+        "relative flex w-full touch-none select-none items-center rounded-full bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         className,
       )}
       {...props}

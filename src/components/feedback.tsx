@@ -1,5 +1,13 @@
 import * as React from "react";
 import { cn } from "../lib/cn";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "./dialog";
 
 export interface SnackbarProps extends React.HTMLAttributes<HTMLDivElement> {
   status?: "default" | "error";
@@ -68,33 +76,15 @@ export function Modal({
   onConfirm,
   onCancel,
 }: ModalProps) {
-  const titleId = React.useId();
-  React.useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCancel?.();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onCancel]);
   if (!open) return null;
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/10 backdrop-blur-sm p-4"
-      onClick={onCancel}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        className="fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-input bg-background p-6 shadow-lg rounded-lg text-foreground"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 id={titleId} className="font-sans text-lg font-semibold text-foreground">
-          {title}
-        </h2>
-        <div className="text-sm text-foreground">{children}</div>
-        <div className="flex justify-end gap-2">
+    <Dialog open={open} onOpenChange={onCancel ?? (() => {})}>
+      <DialogContent aria-label={title}>
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{children}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
           <button
             type="button"
             onClick={onCancel}
@@ -114,9 +104,9 @@ export function Modal({
           >
             {confirmLabel}
           </button>
-        </div>
-      </div>
-    </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

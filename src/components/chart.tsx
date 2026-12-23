@@ -2,7 +2,9 @@ import * as React from "react";
 import { cn } from "../lib/cn";
 
 export interface ChartData {
+  /** 軸ラベル */
   name: string;
+  /** 0 以上の値。負の値は描画されません。 */
   value: number;
 }
 
@@ -12,6 +14,7 @@ export interface ChartProps {
   height?: number;
   type?: "bar" | "line";
   color?: string;
+  showLegend?: boolean;
 }
 
 export function Chart({
@@ -20,26 +23,62 @@ export function Chart({
   height = 150,
   type = "bar",
   color = "hsl(var(--primary))",
+  showLegend = true,
 }: ChartProps) {
   if (data.length === 0) return null;
 
   const maxValue = Math.max(...data.map((d) => d.value));
-  const barWidth = type === "bar" ? width / data.length * 0.6 : 0;
+  const domain = maxValue > 0 ? maxValue : 1;
+  const labelLeft = Math.max(40, String(Math.max(maxValue, 0)).length * 6 + 12);
+  const plotLeft = labelLeft;
+  const barWidth = type === "bar" ? ((width - plotLeft) / data.length) * 0.6 : 0;
 
   return (
-    <div className={cn("w-full", type === "bar" ? "" : "h-40")}>
+    <div className={cn("w-full relative", type === "bar" ? "" : "")}>
       <svg
         width={width}
         height={height}
-        className="w-full h-full"
+        viewBox={`0 0 ${width} ${height}`}
+        className={cn("w-full", type === "bar" ? "h-auto" : "")}
       >
+        {/* Y軸線 */}
+        <line x1={plotLeft} y1={20} x2={plotLeft} y2={height - 20} stroke="hsl(var(--border))" strokeWidth={1} />
+        {/* X軸線 */}
+        <line x1={plotLeft} y1={height - 20} x2={width} y2={height - 20} stroke="hsl(var(--border))" strokeWidth={1} />
+        {/* Y軸メモリとラベル */}
+        {Array.from({ length: 5 }).map((_, i) => {
+          const tickValue = Math.round((maxValue * i) / 4);
+          const y = height - 20 - (i * (height - 40)) / 4;
+          return (
+            <g key={`y-tick-${i}`}>
+              <line
+                x1={plotLeft - 4}
+                x2={plotLeft}
+                y1={y}
+                y2={y}
+                stroke="hsl(var(--border))"
+                strokeWidth={1}
+              />
+              <text
+                x={plotLeft - 12}
+                y={y}
+                textAnchor="end"
+                fontSize={10}
+                fill="hsl(var(--muted-foreground))"
+                dominantBaseline="middle"
+              >
+                {tickValue}
+              </text>
+            </g>
+          );
+        })}
         {type === "bar" ? (
           data.map((d, i) => {
-            const barHeight = (d.value / maxValue) * (height - 40);
-            const x = i * (width / data.length) + (width / data.length - barWidth) / 2;
-            const y = height - barHeight - 20;
+            const barHeight = (Math.max(0, d.value) / domain) * (height - 40);
+            const x = plotLeft + i * ((width - plotLeft) / data.length) + ((width - plotLeft) / data.length - barWidth) / 2;
+            const y = height - 20 - barHeight;
             return (
-              <g key={d.name}>
+              <g key={`${i}-${d.name}`}>
                 <rect
                   x={x}
                   y={y}
@@ -50,32 +89,74 @@ export function Chart({
                 />
                 <text
                   x={x + barWidth / 2}
-                  y={height - 5}
+                  y={height - 8}
                   textAnchor="middle"
                   fontSize={10}
                   fill="hsl(var(--muted-foreground))"
                 >
                   {d.name}
                 </text>
+                {d.value >= 0 && (
+                  <text
+                    x={x + barWidth / 2}
+                    y={y - 6}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fill="hsl(var(--muted-foreground))"
+                    className="text-[10px]"
+                  >
+                    {d.value}
+                  </text>
+                )}
               </g>
             );
           })
         ) : (
           // Line chart
-          <polyline
-            points={data
-              .map((d, i) => {
-                const x = i * (width / (data.length - 1));
-                const y = height - (d.value / maxValue) * (height - 40) - 20;
-                return `${x},${y}`;
-              })
-              .join(" ")}
-            fill="none"
-            stroke={color}
-            strokeWidth={2}
-          />
+          <>
+            <polyline
+              points={data
+                .map((d, i) => {
+                  if (d.value < 0) return null;
+                  const xStep = data.length > 1 ? (width - plotLeft - 3) / (data.length - 1) : 0;
+                  const x = plotLeft + i * xStep;
+                  const y = height - 20 - (d.value / domain) * (height - 40);
+                  return `${x},${y}`;
+                })
+                .filter(Boolean)
+                .join(" ")}
+              fill="none"
+              stroke={color}
+              strokeWidth={2}
+            />
+            {data.map((d, i) => {
+              if (d.value < 0) return null;
+              const xStep = data.length > 1 ? (width - plotLeft - 3) / (data.length - 1) : 0;
+              const x = plotLeft + i * xStep;
+              const y = height - 20 - (d.value / domain) * (height - 40);
+              return (
+                <circle
+                  key={i}
+                  cx={x}
+                  cy={y}
+                  r={3}
+                  fill={color}
+                />
+              );
+            })}
+          </>
         )}
       </svg>
+      {showLegend && (
+        <div className="flex flex-wrap gap-4 mt-2 text-xs text-muted-foreground">
+          {data.map((d, i) => (
+            <span key={`${i}-${d.name}`} className="flex items-center gap-1.5 cursor-default">
+              <span className="size-1.5 rounded-full" style={{ backgroundColor: color }} />
+              {d.name}
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
