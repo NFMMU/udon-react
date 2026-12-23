@@ -1,5 +1,5 @@
 import * as React from "react";
-import type { Meta, StoryObj } from "storybook";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button } from "./button";
 import { Modal } from "./feedback";
 
@@ -26,6 +26,7 @@ export const Primary: Story = {
 	},
 	args: {
 		title: "確認",
+		open: false,
 		children: "この操作を続けますか？",
 	},
 };
