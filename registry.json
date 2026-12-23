@@ -1,0 +1,217 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "udon",
+  "homepage": "https://github.com/nfmmu/udon-react",
+  "items": [
+    {
+      "name": "button",
+      "type": "registry:component",
+      "title": "Button",
+      "description": "押しボタンコンポーネント。primary / secondary / ghost / danger のバリアントと md / sm のサイズを持つ。",
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "dependencies": ["class-variance-authority"],
+      "files": [
+        {
+          "path": "src/components/button.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "badge",
+      "type": "registry:component",
+      "title": "Badge",
+      "description": "バッジ。default / secondary / destructive / outline / success / info のバリアントを持つ。",
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "dependencies": ["class-variance-authority"],
+      "files": [
+        {
+          "path": "src/components/badge.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "alert",
+      "type": "registry:component",
+      "title": "Alert",
+      "description": "アラート。default / destructive / info / success のバリアント。title と description を持つ。",
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "files": [
+        {
+          "path": "src/components/alert.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "separator",
+      "type": "registry:component",
+      "title": "Separator",
+      "description": "区切り線。horizontal / vertical の向きを持つ。",
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "files": [
+        {
+          "path": "src/components/separator.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "skeleton",
+      "type": "registry:component",
+      "title": "Skeleton",
+      "description": "読み込み中のプレースホルダー。animate-pulse のグラデーションを表示する。",
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "files": [
+        {
+          "path": "src/components/skeleton.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "forms",
+      "type": "registry:component",
+      "title": "Forms",
+      "description": "入力系コンポーネント（TextField / TextArea / Checkbox / Radio / Switch / HintText / SegmentedControl）をまとめたファイル。",
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "files": [
+        {
+          "path": "src/components/forms.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "select",
+      "type": "registry:component",
+      "title": "Select",
+      "description": "選択系コンポーネント（DropdownSelector / MultiSelect）をまとめたファイル。",
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "files": [
+        {
+          "path": "src/components/select.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "display",
+      "type": "registry:component",
+      "title": "Display",
+      "description": "表示系コンポーネント（TagItem / Card / ListItem / Avatar / Breadcrumb / Tooltip / TextEllipsis / Carousel）をまとめたファイル。",
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "files": [
+        {
+          "path": "src/components/display.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "feedback",
+      "type": "registry:component",
+      "title": "Feedback",
+      "description": "フィードバック系コンポーネント（Snackbar / Toast / Modal / LoadingSpinner）をまとめたファイル。",
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "files": [
+        {
+          "path": "src/components/feedback.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "nav",
+      "type": "registry:component",
+      "title": "Nav",
+      "description": "ナビゲーション系コンポーネント（Pagination）をまとめたファイル。",
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "files": [
+        {
+          "path": "src/components/nav.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "app-header",
+      "type": "registry:component",
+      "title": "AppHeader",
+      "description": "アプリケーションヘッダーコンポーネント。",
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens", "nfmmu/udon-react/icon"],
+      "files": [
+        {
+          "path": "src/components/app-header.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "container",
+      "type": "registry:component",
+      "title": "Container",
+      "description": "ページ本文の横幅を揃えるコンテナ。content（720px）と wide（1680px）のサイズを持つ。",
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "files": [
+        {
+          "path": "src/components/container.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "stack",
+      "type": "registry:component",
+      "title": "Stack",
+      "description": "子要素を一定の間隔で縦または横に並べるレイアウトプリミティブ。",
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "files": [
+        {
+          "path": "src/components/stack.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "icon",
+      "type": "registry:component",
+      "title": "Icon",
+      "description": "24px グリッドの SVG アイコンコンポーネント。Penpot のアイコンと同形。",
+      "files": [
+        {
+          "path": "src/components/icon.tsx",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "cn",
+      "type": "registry:lib",
+      "title": "cn",
+      "description": "Tailwind クラスをマージするユーティリティ関数（clsx + tailwind-merge）。shadcn/ui 風の cn と同じ役割。",
+      "dependencies": ["clsx", "tailwind-merge"],
+      "files": [
+        {
+          "path": "src/lib/cn.ts",
+          "type": "registry:lib",
+          "target": "@lib/cn.ts"
+        }
+      ]
+    },
+    {
+      "name": "tokens",
+      "type": "registry:file",
+      "title": "Design Tokens",
+      "description": "shadcn/ui 風の HSL CSS 変数（--background / --primary / --radius / --font-sans 等）。本文書体に日本語フォント（Noto Sans JP）を最適化。コンポーネントを使う前にプロジェクトへ読み込む。",
+      "files": [
+        {
+          "path": "src/tokens.css",
+          "type": "registry:file",
+          "target": "~/src/tokens.css"
+        }
+      ]
+    }
+  ]
+}
