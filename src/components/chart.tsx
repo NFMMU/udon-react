@@ -17,6 +17,18 @@ export interface ChartProps {
   showLegend?: boolean;
 }
 
+// 浮動小数点演算の誤差（例: 0.15000000000000002 → 0.15）を表示時に除去
+// toPrecision は値を拡大しないため 1e300 のような大きな値でも Infinity にならず、
+// domain 基準の目盛り計算と小数値の保持は維持し、極小値も 0 にならず表示する
+export const formatTick = (v: number): string => {
+  if (!Number.isFinite(v)) return String(v);
+  if (v === 0) return "0";
+  const abs = Math.abs(v);
+  // 極小値（1e-6 未満）は指数表記で有効桁数を保持し、固定小数点での桁損失を防ぐ
+  if (abs < 1e-6) return v.toExponential(4);
+  return v.toPrecision(15).replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
+};
+
 export function Chart({
   data,
   width = 300,
@@ -29,18 +41,6 @@ export function Chart({
 
   const maxValue = Math.max(...data.map((d) => d.value));
   const domain = maxValue > 0 ? maxValue : 1;
-
-  // 浮動小数点演算の誤差（例: 0.15000000000000002 → 0.15）を表示時に除去
-  // toPrecision は値を拡大しないため 1e300 のような大きな値でも Infinity にならず、
-  // domain 基準の目盛り計算と小数値の保持は維持し、極小値も 0 にならず表示する
-  const formatTick = (v: number): string => {
-    if (!Number.isFinite(v)) return String(v);
-    if (v === 0) return "0";
-    const abs = Math.abs(v);
-    // 極小値（1e-6 未満）は指数表記で有効桁数を保持し、固定小数点での桁損失を防ぐ
-    if (abs < 1e-6) return v.toExponential(4);
-    return v.toPrecision(15).replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
-  };
   const labelLeft = Math.max(40, String(Math.max(maxValue, 0)).length * 6 + 12);
   const plotLeft = labelLeft;
   const barWidth = type === "bar" ? ((width - plotLeft) / data.length) * 0.6 : 0;
