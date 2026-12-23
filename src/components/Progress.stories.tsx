@@ -37,7 +37,13 @@ export const Low: Story = {
 export const Indeterminate: Story = {
   render: () => (
     <div className="flex flex-col gap-2 w-64">
-      <div className="relative h-4 w-full overflow-hidden rounded-full border bg-secondary shadow">
+      <div
+        role="progressbar"
+        aria-label="読み込み中"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="relative h-4 w-full overflow-hidden rounded-full border bg-secondary shadow"
+      >
         <div className="h-full bg-primary animate-pulse" />
       </div>
       <p className="text-xs text-muted-foreground">読み込み中...</p>

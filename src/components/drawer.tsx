@@ -76,6 +76,8 @@ export function DrawerContent({
 }: DrawerContentProps) {
   const { open, onOpenChange } = useDrawer();
   const [isExiting, setIsExiting] = React.useState(false);
+  // 一度でも開いたことがあるか。初期閉状態では何も描画しないために使用する。
+  const [hasBeenOpen, setHasBeenOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (!open) return;
@@ -89,18 +91,23 @@ export function DrawerContent({
     return () => document.removeEventListener("keydown", handleEscape);
   }, [open, onOpenChange, onClose]);
 
-  // 閉じるアニメーションを有効にするため、open=false 時に即座に unmount しない
+  // 閉じるアニメーションを有効にするため、open=false 時に即座に unmount しない。
+  // 一度も開いていない場合は描画せず、開状態から閉じる場合だけ既存パネルをタイマー完了まで保持する。
   React.useEffect(() => {
     if (open) {
+      setHasBeenOpen(true);
       setIsExiting(false);
       return;
     }
-    setIsExiting(true);
-    const timer = setTimeout(() => setIsExiting(false), 300);
-    return () => clearTimeout(timer);
-  }, [open]);
+    if (hasBeenOpen) {
+      setIsExiting(true);
+      const timer = setTimeout(() => setIsExiting(false), 300);
+      return () => clearTimeout(timer);
+    }
+    return;
+  }, [open, hasBeenOpen]);
 
-  if (!open && !isExiting) return null;
+  if (!hasBeenOpen || (!open && !isExiting)) return null;
 
   return React.createElement(
     React.Fragment,

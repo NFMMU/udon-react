@@ -31,14 +31,15 @@ export function Chart({
   const domain = maxValue > 0 ? maxValue : 1;
 
   // 浮動小数点演算の誤差（例: 0.15000000000000002 → 0.15）を表示時に除去
+  // toPrecision は値を拡大しないため 1e300 のような大きな値でも Infinity にならず、
   // domain 基準の目盛り計算と小数値の保持は維持し、極小値も 0 にならず表示する
   const formatTick = (v: number): string => {
+    if (!Number.isFinite(v)) return String(v);
     if (v === 0) return "0";
     const abs = Math.abs(v);
     // 極小値（1e-10 未満）は指数表記で有効桁数を保持
     if (abs < 1e-10) return v.toExponential(4);
-    const rounded = Math.round(v * 1e10) / 1e10;
-    return rounded.toFixed(10).replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
+    return v.toPrecision(15).replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
   };
   const labelLeft = Math.max(40, String(Math.max(maxValue, 0)).length * 6 + 12);
   const plotLeft = labelLeft;

@@ -49,10 +49,15 @@ export function Slider({
   };
 
   const snapValue = (value: number) => {
-    const steps = Math.round((value - min) / safeStep);
+    // max 以下の最大の刻み値を返す（ネイティブ range 入力と同じ規則）。
+    // ポインター・End・矢印キーのすべてでこの関数を通すことで選択規則を一致させる。
+    const steps = Math.floor((value - min) / safeStep);
     let snapped = min + steps * safeStep;
     snapped = roundToPrecision(snapped);
-    return Math.min(Math.max(snapped, min), max);
+    if (snapped > max) {
+      return Math.max(snapped - safeStep, min);
+    }
+    return Math.max(snapped, min);
   };
 
   const handleMouseDown = (e: React.MouseEvent) => {
@@ -66,6 +71,7 @@ export function Slider({
     onValueChange?.(newValue);
 
     const handleMouseMove = (moveEvent: MouseEvent) => {
+      if (disabled) return;
       const currentRect = sliderRef.current?.getBoundingClientRect() ?? rect;
       const movePercentage = (moveEvent.clientX - currentRect.left) / currentRect.width;
       const moveValue = snapValue(min + movePercentage * (max - min));
@@ -85,10 +91,10 @@ export function Slider({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (disabled) return;
     let newValue = currentValue;
-    if (e.key === "ArrowLeft") newValue = Math.max(roundToPrecision(currentValue - safeStep), min);
-    if (e.key === "ArrowRight") newValue = Math.min(roundToPrecision(currentValue + safeStep), max);
+    if (e.key === "ArrowLeft") newValue = snapValue(roundToPrecision(currentValue - safeStep));
+    if (e.key === "ArrowRight") newValue = snapValue(roundToPrecision(currentValue + safeStep));
     if (e.key === "Home") newValue = min;
-    if (e.key === "End") newValue = max;
+    if (e.key === "End") newValue = snapValue(max);
     if (newValue !== currentValue) {
       e.preventDefault();
       setInternalValue(newValue);

@@ -185,7 +185,14 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
       <div
         ref={ref}
         tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          // メニュー項目クリックは document に届くよう伝播を止めず、メニューを閉じられるようにする。
+          // メニュー以外のダイアログ内クリックは親要素に伝播しない。
+          const target = e.target as HTMLElement | null;
+          if (!target?.closest('[role="menu"], [role="menuitem"]')) {
+            e.stopPropagation();
+          }
+        }}
         className={cn(
           "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg rounded-lg ring-1 ring-black ring-opacity-5 sm:rounded-lg",
           className,
