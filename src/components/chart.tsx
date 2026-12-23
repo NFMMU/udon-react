@@ -29,6 +29,10 @@ export function Chart({
 
   const maxValue = Math.max(...data.map((d) => d.value));
   const domain = maxValue > 0 ? maxValue : 1;
+
+  // 浮動小数点演算の誤差（例: 0.15000000000000002 → 0.15）を表示時に除去
+  // 10 桁で丸めることで、domain 基準の目盛り計算と小数値の保持は維持する
+  const formatTick = (v: number) => Math.round(v * 1e10) / 1e10;
   const labelLeft = Math.max(40, String(Math.max(maxValue, 0)).length * 6 + 12);
   const plotLeft = labelLeft;
   const barWidth = type === "bar" ? ((width - plotLeft) / data.length) * 0.6 : 0;
@@ -67,7 +71,7 @@ export function Chart({
                 fill="hsl(var(--muted-foreground))"
                 dominantBaseline="middle"
               >
-                {tickValue}
+                {formatTick(tickValue)}
               </text>
             </g>
           );

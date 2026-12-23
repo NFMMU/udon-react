@@ -185,6 +185,7 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
       <div
         ref={ref}
         tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
         className={cn(
           "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg rounded-lg ring-1 ring-black ring-opacity-5 sm:rounded-lg",
           className,

@@ -210,7 +210,11 @@ export function Tooltip({ label, children }: TooltipProps) {
   };
 
   return (
-    <span className="relative inline-flex group" onKeyDown={handleKeyDown}>
+    <span
+      className="relative inline-flex group"
+      onKeyDown={handleKeyDown}
+      onMouseEnter={() => setSuppressed(false)}
+    >
       <span
         aria-describedby={id}
         onFocus={() => setSuppressed(false)}

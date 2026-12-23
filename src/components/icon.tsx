@@ -165,7 +165,11 @@ export function Icon({ name, size, className, style, transform, width, height, .
   // フォールバック分岐では transform を SVG 属性として設定するため dimensionStyle から除外し、
   // FontAwesomeIcon 分岐では style.transform に CSS 変換版を適用し transform prop は渡さない
   // (FontAwesomeIcon の transform prop は SVG 属性ではなく power transform 構文として解釈されるため)
-  const faStyle = { ...dimensionStyle, ...(cssTransform ? { transform: cssTransform } : {}) };
+  const faStyle = {
+    ...dimensionStyle,
+    ...restStyle,
+    ...(cssTransform ? { transform: cssTransform } : {}),
+  };
 
   if (!iconKey) {
     const body = fallbackIconPaths[name];
@@ -183,7 +187,7 @@ export function Icon({ name, size, className, style, transform, width, height, .
         strokeLinejoin="round"
         aria-hidden
         className={classes}
-        style={dimensionStyle}
+        style={{ ...dimensionStyle, ...restStyle }}
         transform={transform}
         dangerouslySetInnerHTML={{ __html: body }}
         {...props}

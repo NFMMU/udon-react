@@ -82,7 +82,7 @@ export function Modal({
       <DialogContent aria-label={title}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          {children ? (
+          {children != null ? (
             <div className="text-sm text-muted-foreground">{children}</div>
           ) : null}
         </DialogHeader>
