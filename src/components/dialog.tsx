@@ -219,9 +219,12 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
         (!active || active === document.body)
       ) {
         restoreTarget.focus();
-        // 今回の表示に限定して起動元をリセットし、次回の表示で古い値が持ち越されないようにする。
-        launchSource.current = null;
       }
+      // 実際の閉鎖時には、フォーカス復帰の可否にかかわらず古い値を無効化し、
+      // 前回の起動元が次回の表示に持ち越されないようにする。
+      // StrictMode の effect 再実行では open=true の間は cleanup→setup が続くので、
+      // ここで null にしても setup で再設定される。
+      launchSource.current = null;
     };
   }, [open]);
 
@@ -234,10 +237,15 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
       if (e.key !== "Tab") return;
       const dialogElement = ref.current;
       if (!dialogElement) return;
-      // 最前面のダイアログ（フォーカスがあるダイアログ）だけが Tab イベントを処理する。
-      // 複数のダイアログが開いている場合、同じ Tab イベントで複数のダイアログが
-      // フォーカスを移動させるのを防ぐ。
-      if (!dialogElement.contains(document.activeElement)) return;
+      // 最前面のダイアログ（document.activeElement を含む最も内側のダイアログ）だけが
+      // Tab イベントを処理する。入れ子の場合、外側のダイアログのリスナーが子ダイアログ
+      // の Tab 処理を邪魔しないようにする。
+      let activeDialog: HTMLElement | null = document.activeElement as HTMLElement | null;
+      while (activeDialog && activeDialog !== document.body) {
+        if (activeDialog.getAttribute("role") === "dialog") break;
+        activeDialog = activeDialog.parentElement;
+      }
+      if (activeDialog !== dialogElement) return;
       const focusable = Array.from(
         dialogElement.querySelectorAll<HTMLElement>(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"], summary, iframe, audio[controls], video[controls]',
