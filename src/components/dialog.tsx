@@ -136,8 +136,9 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
   // ダイアログを開く直前 (autoFocus 要素がマウントする前) のフォーカス要素を保存。
   // 閉じたときに元の要素へフォーカスを戻す。SSR では document を参照しない。
   // open=false→true の遷移時だけ保存し、それ以降の open=true render では上書きしない。
-  // これにより autoFocus の実行後でも起動元が保存されたままとなる。
-  React.useEffect(() => {
+  // useLayoutEffect を使うことで DOM 更新後に同期的に document.activeElement を取得し、
+  // ブラウザの autoFocus 実行前に起動元を記録する。
+  React.useLayoutEffect(() => {
     if (typeof document === "undefined") return;
     if (open && !prevOpen.current) {
       previousActiveElement.current = document.activeElement as HTMLElement | null;
