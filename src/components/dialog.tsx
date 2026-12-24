@@ -61,6 +61,7 @@ function enableScrollLock() {
 const DialogContext = React.createContext<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  launchSource: React.MutableRefObject<HTMLElement | null>;
 } | null>(null);
 
 export function useDialog() {
@@ -74,12 +75,18 @@ export function useDialog() {
 interface DialogProviderProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  launchSource: React.MutableRefObject<HTMLElement | null>;
   children: React.ReactNode;
 }
 
-function DialogProvider({ open, onOpenChange, children }: DialogProviderProps) {
+function DialogProvider({
+  open,
+  onOpenChange,
+  launchSource,
+  children,
+}: DialogProviderProps) {
   return (
-    <DialogContext.Provider value={{ open, onOpenChange }}>
+    <DialogContext.Provider value={{ open, onOpenChange, launchSource }}>
       {children}
     </DialogContext.Provider>
   );
@@ -92,8 +99,26 @@ export interface DialogProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
+  // ダイアログが開く直前のフォーカス要素（起動元）を記録する。
+  // onOpenChange(true) はダイアログがマウント・autoFocus 実行より前に呼ばれるため、
+  // ここで document.activeElement を保存すれば autoFocus の影響を受けない。
+  const launchSourceRef = React.useRef<HTMLElement | null>(null);
+  const handleOpenChange = React.useCallback(
+    (nextOpen: boolean) => {
+      if (nextOpen && typeof document !== "undefined") {
+        launchSourceRef.current = document.activeElement as HTMLElement | null;
+      }
+      onOpenChange?.(nextOpen);
+    },
+    [onOpenChange],
+  );
+
   return (
-    <DialogProvider open={open} onOpenChange={onOpenChange ?? (() => {})}>
+    <DialogProvider
+      open={open}
+      onOpenChange={handleOpenChange}
+      launchSource={launchSourceRef}
+    >
       {children}
     </DialogProvider>
   );
@@ -122,7 +147,7 @@ export interface DialogContentProps extends React.HTMLAttributes<HTMLDivElement>
 }
 
 export function DialogContent({ onClose, className, children, ...props }: DialogContentProps) {
-  const { open, onOpenChange } = useDialog();
+  const { open, onOpenChange, launchSource } = useDialog();
   const ref = React.useRef<HTMLDivElement>(null);
   const previousActiveElement = React.useRef<HTMLElement | null>(null);
   const onCloseRef = React.useRef(onClose);
@@ -134,8 +159,9 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
 
   // ダイアログが開く直前のフォーカス要素（起動元）を記録する。
   // open=false の間は focusin イベントでフォーカス移動を追跡し、
-  // ダイアログが開いたら固定する。これにより autoFocus の実行前後に関わらず、
-  // 起動元が保存される。SSR では document を参照しない。
+  // ダイアログが開いたら固定する。これは Dialog を介さずに DialogContent を直接使う場合の
+  // フォールバック。Dialog 経由の場合は launchSource（onOpenChange 呼び出し直前に
+  // document.activeElement を保存したもの）が優先されるため、autoFocus の影響を受けない。
   React.useEffect(() => {
     if (typeof document === "undefined") return;
     if (open) return;
@@ -164,8 +190,10 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
 
     const unlock = enableScrollLock();
 
-    // 開いた時点での復帰先とダイアログ要素をクリーンアップまで保持
-    const restoreTarget = previousActiveElement.current;
+    // 開いた時点での復帰先とダイアログ要素をクリーンアップまで保持。
+    // Dialog で保存した launchSource（ダイアログを開く直前のフォーカス要素）を優先し、
+    // フォールバックとして open=false の間に focusin で追跡した previousActiveElement を使う。
+    const restoreTarget = launchSource.current ?? previousActiveElement.current;
     const dialogElement = ref.current;
 
     // autoFocus 要素がすでにフォーカス済みなら移動させない
