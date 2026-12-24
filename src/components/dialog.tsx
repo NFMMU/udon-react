@@ -132,19 +132,14 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
   React.useEffect(() => {
     onCloseRef.current = onClose;
   });
-  // 現在の open 状態を保持し、フォーカス復帰のクリーンアップが「実際の close」か
-  // StrictMode による effect の再実行かを見分けられるようにする。
-  const isOpenRef = React.useRef(open);
-  React.useEffect(() => {
-    isOpenRef.current = open;
-  }, [open]);
 
   // ダイアログを開く直前 (autoFocus 要素がマウントする前) のフォーカス要素を保存。
   // 閉じたときに元の要素へフォーカスを戻す。SSR では document を参照しない。
-  if (open && !prevOpen.current && typeof document !== "undefined") {
+  // render 中ではなくコミット時の effect で更新し、中断された render の書き込みが残らないようにする。
+  React.useEffect(() => {
+    if (!open || typeof document === "undefined") return;
     previousActiveElement.current = document.activeElement as HTMLElement | null;
-  }
-  prevOpen.current = open;
+  }, [open]);
 
   // Escape キーでダイアログを閉じる (onClose のインライン関数変更で effect が再実行されないよう ref を使う)
   React.useEffect(() => {
@@ -175,18 +170,57 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
 
     return () => {
       unlock();
-      // StrictMode の effect 再実行（クリーンアップ直後に setup が再実行される）では
-      // 復帰しない。実際に close（open=false でアンマウント）した時だけ復帰し、
-      // 別のダイアログがフォーカスを所有している場合は奪わない。
-      if (!isOpenRef.current) {
-        const active = document.activeElement;
-        // 別のダイアログ内にフォーカスがある場合は移動させない。
-        // フォーカスが失われた（body または null）か、このダイアログ内にある（閉じることで失われる）場合だけ復帰する。
-        if (restoreTarget && (!active || active === document.body || dialogElement?.contains(active))) {
-          restoreTarget.focus();
-        }
+      // 実際に close した時だけフォーカスを復帰する。
+      // StrictMode の effect 再実行ではクリーンアップ直後に setup が再実行され
+      // ダイアログ要素にフォーカスが戻るため、ここで復帰しても問題にならない。
+      // Modal が DialogContent をアンマウントする閉鎖時もクリーンアップが走り、
+      // document.activeElement は body になるため復帰が行われる。
+      const active = document.activeElement;
+      // 別のダイアログ内にフォーカスがある場合は移動させない。
+      // フォーカスが失われた（body または null）か、このダイアログ内にある（閉じることで失われる）場合だけ復帰する。
+      if (restoreTarget && (!active || active === document.body || dialogElement?.contains(active))) {
+        restoreTarget.focus();
       }
     };
+  }, [open]);
+
+  // Tab キーのフォーカス封じ込め。ダイアログ内のフォーカス可能要素間で循環させ、
+  // 背景の操作可能要素へフォーカスが移らないようにする。
+  React.useEffect(() => {
+    if (!open) return;
+
+    const handleKeydown = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const dialogElement = ref.current;
+      if (!dialogElement) return;
+      const focusable = Array.from(
+        dialogElement.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]',
+        ),
+      ).filter((el) => !el.hasAttribute("disabled") && el.offsetParent !== null);
+
+      if (focusable.length === 0) {
+        e.preventDefault();
+        dialogElement.focus();
+        return;
+      }
+
+      const current = document.activeElement as HTMLElement | null;
+      const currentIndex = focusable.indexOf(current ?? dialogElement);
+
+      if (e.shiftKey) {
+        const next = focusable[(currentIndex - 1 + focusable.length) % focusable.length];
+        e.preventDefault();
+        next.focus();
+      } else {
+        const next = focusable[(currentIndex + 1) % focusable.length];
+        e.preventDefault();
+        next.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeydown);
+    return () => document.removeEventListener("keydown", handleKeydown);
   }, [open]);
 
   if (!open) return null;

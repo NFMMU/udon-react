@@ -72,4 +72,14 @@ describe("snapValue", () => {
     expect(Number.isFinite(snapValue(5, 0, 1, 1e-309))).toBe(true);
     expect(snapValue(5, 0, 1, 1e-309)).toBe(1);
   });
+
+  it("極端な範囲で End は max 以下で最大の刻み値を返す（diff オーバーフロー対策）", () => {
+    expect(snapValue(9e307, -1e308, 9e307, 1e308)).toBe(0);
+    expect(Number.isFinite(snapValue(9e307, -1e308, 9e307, 1e308))).toBe(true);
+  });
+
+  it("min=1e15, step=0.1 の通常値は元の結果を維持する", () => {
+    // 1e15 + 0.7 の商: (1e15 + 0.7 - 1e15) / 0.1 = 0.7 / 0.1 = 7 → 刻み 7 * 0.1 = 0.7 → snapped = 1e15 + 0.7
+    expect(snapValue(1e15 + 0.7, 1e15, 1e15 + 10, 0.1)).toBe(1e15 + 0.7);
+  });
 });

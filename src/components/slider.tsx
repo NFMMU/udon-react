@@ -53,9 +53,16 @@ export const snapValue = (
   step: number,
 ): number => {
   const safeStep = step && Number.isFinite(step) ? Math.abs(step) : 1;
-  const quotient = roundToPrecision((value - min) / safeStep, step, min);
-  // step が極小で (value - min) / safeStep がオーバーフローし、商が非有限になる場合、
-  // あらゆる値がグリッド上にあるとみなし、[min, max] にクランプして返す。
+  // 差が有限のときは元の式を維持し、値域が極端で diff がオーバーフローしたときだけ
+  // 分割した除算を使う（value / safeStep - min / safeStep）。これにより min=1e15, step=0.1 などの
+  // 通常値の結果は変えずに、極端な範囲でも正しい格子点を選べる。
+  const diff = value - min;
+  const quotient = roundToPrecision(
+    Number.isFinite(diff) ? diff / safeStep : value / safeStep - min / safeStep,
+    step,
+    min,
+  );
+  // 商が非有限（値域が極端でオーバーフロー）の場合は [min, max] にクランプした有限値を返す。
   if (!Number.isFinite(quotient)) {
     return clampValue(value, min, max);
   }
@@ -89,6 +96,8 @@ export function Slider({
     e.preventDefault();
     (e.currentTarget as HTMLElement).focus();
     const rect = e.currentTarget.getBoundingClientRect();
+    // 幅 0 の要素では 0/0 で NaN になり onValueChange に NaN が漏れるため、処理を返す。
+    if (rect.width <= 0) return;
     const percentage = (e.clientX - rect.left) / rect.width;
     const newValue = snapValue(clampValue(min + percentage * (max - min), min, max), min, max, step);
     setInternalValue(newValue);
@@ -97,6 +106,7 @@ export function Slider({
     const handleMouseMove = (moveEvent: MouseEvent) => {
       if (disabled) return;
       const currentRect = sliderRef.current?.getBoundingClientRect() ?? rect;
+      if (currentRect.width <= 0) return;
       const movePercentage = (moveEvent.clientX - currentRect.left) / currentRect.width;
       const moveValue = snapValue(clampValue(min + movePercentage * (max - min), min, max), min, max, step);
       setInternalValue(moveValue);
