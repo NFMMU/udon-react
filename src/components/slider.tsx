@@ -67,6 +67,11 @@ export const snapValue = (
     return clampValue(value, min, max);
   }
   const steps = Math.floor(quotient);
+  // 積のオーバーフローを防ぐ：steps * safeStep が非有限なら max を返す。
+  // min=-1e308, max=1e308, step=1e308 のように 2 * 1e308 が Infinity になるケースを回避する。
+  if (!Number.isFinite(steps * safeStep)) {
+    return max;
+  }
   let snapped = min + steps * safeStep;
   snapped = roundToPrecision(snapped, step, min);
   if (snapped > max) {
@@ -88,6 +93,10 @@ export function Slider({
 }: SliderProps) {
   const safeStep = step && Number.isFinite(step) ? Math.abs(step) : 1;
   const sliderRef = React.useRef<HTMLDivElement>(null);
+  const disabledRef = React.useRef(disabled);
+  React.useEffect(() => {
+    disabledRef.current = disabled;
+  }, [disabled]);
   const [internalValue, setInternalValue] = React.useState(defaultValue ?? min);
   const currentValue = value !== undefined ? value : internalValue;
 
@@ -99,16 +108,20 @@ export function Slider({
     // 幅 0 の要素では 0/0 で NaN になり onValueChange に NaN が漏れるため、処理を返す。
     if (rect.width <= 0) return;
     const percentage = (e.clientX - rect.left) / rect.width;
-    const newValue = snapValue(clampValue(min + percentage * (max - min), min, max), min, max, step);
+    // max - min が Infinity のとき percentage=0 で 0 * Infinity = NaN になるため、
+    // 比率 0 のときは min を返す。正の比率では従来の式を維持する。
+    const raw = percentage <= 0 ? min : min + percentage * (max - min);
+    const newValue = snapValue(clampValue(raw, min, max), min, max, step);
     setInternalValue(newValue);
     onValueChange?.(newValue);
 
     const handleMouseMove = (moveEvent: MouseEvent) => {
-      if (disabled) return;
+      if (disabledRef.current) return;
       const currentRect = sliderRef.current?.getBoundingClientRect() ?? rect;
       if (currentRect.width <= 0) return;
       const movePercentage = (moveEvent.clientX - currentRect.left) / currentRect.width;
-      const moveValue = snapValue(clampValue(min + movePercentage * (max - min), min, max), min, max, step);
+      const rawMove = movePercentage <= 0 ? min : min + movePercentage * (max - min);
+      const moveValue = snapValue(clampValue(rawMove, min, max), min, max, step);
       setInternalValue(moveValue);
       onValueChange?.(moveValue);
     };

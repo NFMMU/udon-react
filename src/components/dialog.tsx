@@ -209,14 +209,18 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
       // Modal が DialogContent をアンマウントする閉鎖時もクリーンアップが走り、
       // document.activeElement は body になるため復帰が行われる。
       const active = document.activeElement;
+      // StrictMode の effect 再実行では document.activeElement はダイアログ要素のままなので、
+      // ここで復帰しない（ダイアログ要素へのフォーカスは setup の再実行で十分）。
+      // 実際の閉鎖時は document.activeElement が body または null になるため復帰する。
       // 別のダイアログ内にフォーカスがある場合は移動させない。
-      // フォーカスが失われた（body または null）か、このダイアログ内にある（閉じることで失われる）場合だけ復帰する。
       if (
         restoreTarget &&
         restoreTarget.isConnected &&
-        (!active || active === document.body || dialogElement?.contains(active))
+        (!active || active === document.body)
       ) {
         restoreTarget.focus();
+        // 今回の表示に限定して起動元をリセットし、次回の表示で古い値が持ち越されないようにする。
+        launchSource.current = null;
       }
     };
   }, [open]);
@@ -230,11 +234,20 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
       if (e.key !== "Tab") return;
       const dialogElement = ref.current;
       if (!dialogElement) return;
+      // 最前面のダイアログ（フォーカスがあるダイアログ）だけが Tab イベントを処理する。
+      // 複数のダイアログが開いている場合、同じ Tab イベントで複数のダイアログが
+      // フォーカスを移動させるのを防ぐ。
+      if (!dialogElement.contains(document.activeElement)) return;
       const focusable = Array.from(
         dialogElement.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]',
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"], summary, iframe, audio[controls], video[controls]',
         ),
-      ).filter((el) => !el.hasAttribute("disabled") && el.offsetParent !== null);
+      ).filter(
+        (el) =>
+          !el.hasAttribute("disabled") &&
+          !el.matches(":disabled") &&
+          el.offsetParent !== null,
+      );
 
       if (focusable.length === 0) {
         e.preventDefault();
@@ -246,7 +259,9 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
       const currentIndex = focusable.indexOf(current ?? dialogElement);
 
       if (e.shiftKey) {
-        const next = focusable[(currentIndex - 1 + focusable.length) % focusable.length];
+        const nextIndex =
+          currentIndex < 0 ? focusable.length - 1 : (currentIndex - 1 + focusable.length) % focusable.length;
+        const next = focusable[nextIndex];
         e.preventDefault();
         next.focus();
       } else {
