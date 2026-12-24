@@ -173,17 +173,38 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
   }, [open]);
 
   // Escape キーでダイアログを閉じる (onClose のインライン関数変更で effect が再実行されないよう ref を使う)
+  // 入れ子ダイアログ対応：document.activeElement を含む最も内側の role="dialog" が
+  // このダイアログ要素の時だけ Escape を処理し、親ダイアログを誤って閉じない。
   React.useEffect(() => {
     if (!open) return;
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onOpenChange(false);
-        onCloseRef.current?.();
+      if (e.key !== "Escape") return;
+      let activeDialog: HTMLElement | null = document.activeElement as HTMLElement | null;
+      while (activeDialog && activeDialog !== document.body) {
+        if (activeDialog.getAttribute("role") === "dialog") break;
+        activeDialog = activeDialog.parentElement;
       }
+      if (activeDialog !== ref.current) return;
+      onOpenChange(false);
+      onCloseRef.current?.();
     };
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
   }, [open, onOpenChange]);
+
+  const prevOpenRef = React.useRef(open);
+
+  // launchSource は「ダイアログが開いている間だけ」有効にする。
+  // open=true→false の実際の閉鎖時だけ null にし、StrictMode の effect 再実行
+  //（open の値が変わらない cleanup→setup）では消去しない。
+  // setup（open=true の時）は Dialog の onOpenChange で設定済みの launchSource.current を
+  // 読み取るだけなので、再設定不要。
+  React.useEffect(() => {
+    if (prevOpenRef.current && !open) {
+      launchSource.current = null;
+    }
+    prevOpenRef.current = open;
+  }, [open, launchSource]);
 
   React.useEffect(() => {
     if (!open) return;
@@ -220,11 +241,6 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
       ) {
         restoreTarget.focus();
       }
-      // 実際の閉鎖時には、フォーカス復帰の可否にかかわらず古い値を無効化し、
-      // 前回の起動元が次回の表示に持ち越されないようにする。
-      // StrictMode の effect 再実行では open=true の間は cleanup→setup が続くので、
-      // ここで null にしても setup で再設定される。
-      launchSource.current = null;
     };
   }, [open]);
 
