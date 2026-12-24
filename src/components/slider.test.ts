@@ -82,4 +82,22 @@ describe("snapValue", () => {
     // 1e15 + 0.7 の商: (1e15 + 0.7 - 1e15) / 0.1 = 0.7 / 0.1 = 7 → 刻み 7 * 0.1 = 0.7 → snapped = 1e15 + 0.7
     expect(snapValue(1e15 + 0.7, 1e15, 1e15 + 10, 0.1)).toBe(1e15 + 0.7);
   });
+
+  // 極端な範囲：積がオーバーフローしても格子点を再構成する
+  it("min=-1e308, max=1e308, step=9e307 で End は 8e307 に近い値を返す（max は刻み値にない）", () => {
+    expect(snapValue(1e308, -1e308, 1e308, 9e307)).toBeCloseTo(8e307);
+    expect(Number.isFinite(snapValue(1e308, -1e308, 1e308, 9e307))).toBe(true);
+  });
+
+  it("min=-1e308, max=1e308, step=1e308 で End は 1e308 を返す", () => {
+    expect(snapValue(1e308, -1e308, 1e308, 1e308)).toBe(1e308);
+    expect(Number.isFinite(snapValue(1e308, -1e308, 1e308, 1e308))).toBe(true);
+  });
+
+  it("min=-1.7e308, max=1.7e308, step=1e300 で Infinity を返さない", () => {
+    const result = snapValue(1.7e308, -1.7e308, 1.7e308, 1e300);
+    expect(Number.isFinite(result)).toBe(true);
+    expect(result).not.toBe(Infinity);
+    expect(result).toBeLessThanOrEqual(1.7e308);
+  });
 });

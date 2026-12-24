@@ -67,10 +67,23 @@ export const snapValue = (
     return clampValue(value, min, max);
   }
   const steps = Math.floor(quotient);
-  // 積のオーバーフローを防ぐ：steps * safeStep が非有限なら max を返す。
-  // min=-1e308, max=1e308, step=1e308 のように 2 * 1e308 が Infinity になるケースを回避する。
+  // 積のオーバーフローを防ぐ：steps * safeStep が非有限の場合は二分探索で
+  // [min, max] 内の最大の格子点を求める。
   if (!Number.isFinite(steps * safeStep)) {
-    return max;
+    // mid * safeStep がオーバーフローするため、(min / safeStep + mid) * safeStep で
+    // 格子点を計算する。min / safeStep は正規化された値なのでオーバーフローしない。
+    let lo = 0;
+    let hi = steps;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      const candidate = (min / safeStep + mid) * safeStep;
+      if (Number.isFinite(candidate) && candidate <= max) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return clampValue((min / safeStep + lo) * safeStep, min, max);
   }
   let snapped = min + steps * safeStep;
   snapped = roundToPrecision(snapped, step, min);
@@ -154,6 +167,15 @@ export function Slider({
     setInternalValue(newValue);
     onValueChangeRef.current?.(newValue);
 
+    // 新しいドラッグを開始する前に、既存のドラッグリスナーを解除する。
+    // mouseup より前に mousedown が再発生した場合、先に登録したリスナーが
+    // 残留してアンマウント後も onValueChange を呼び続けるのを防ぐ。
+    if (dragListenersRef.current) {
+      document.removeEventListener("mousemove", dragListenersRef.current.move);
+      document.removeEventListener("mouseup", dragListenersRef.current.up);
+      dragListenersRef.current = null;
+    }
+
     const handleMouseMove = (moveEvent: MouseEvent) => {
       if (disabledRef.current) return;
       const currentRect = sliderRef.current?.getBoundingClientRect() ?? rect;
@@ -178,9 +200,14 @@ export function Slider({
     };
 
     const handleMouseUp = () => {
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
-      dragListenersRef.current = null;
+      // 自身が現在保存されているリスナーであることを確認してから解除する。
+      // 古い mousedown の handleMouseUp が新しいドラッグのリスナーを誤って
+      // 解除しないようガードする。
+      if (dragListenersRef.current?.up === handleMouseUp) {
+        document.removeEventListener("mousemove", handleMouseMove);
+        document.removeEventListener("mouseup", handleMouseUp);
+        dragListenersRef.current = null;
+      }
     };
 
     dragListenersRef.current = { move: handleMouseMove, up: handleMouseUp };
@@ -205,7 +232,12 @@ export function Slider({
     }
   };
 
-  const percentage = ((currentValue - min) / (max - min)) * 100;
+  // max - min が非有限（Infinity）の場合、直接の除算で NaN になるため、
+  // min と max を半分ずつにして比率を計算する。
+  const ratio = Number.isFinite(max - min)
+    ? (currentValue - min) / (max - min)
+    : (currentValue / 2 - min / 2) / (max / 2 - min / 2);
+  const percentage = ratio * 100;
 
   return (
     <div

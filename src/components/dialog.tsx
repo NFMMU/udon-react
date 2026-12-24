@@ -161,7 +161,9 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
   }, [open, launchSourceRef]);
 
   // open=false の間は focusin でフォーカス移動を追跡し、再オープン時の復帰先に使う。
-  React.useEffect(() => {
+  // useLayoutEffect にすることで、autoFocus の focus()（layout phase）より前に
+  // リスナーを解除でき、autoFocus された入力欄が復帰先として記録されるのを防ぐ。
+  React.useLayoutEffect(() => {
     if (typeof document === "undefined") return;
     if (open) return;
     const handleFocus = (e: FocusEvent) => {
@@ -170,6 +172,17 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
     document.addEventListener("focusin", handleFocus);
     return () => document.removeEventListener("focusin", handleFocus);
   }, [open]);
+
+  // Dialog が open=true で初めてマウントされた時に起動元を保存する。
+  // Modal は open=false の間 null を返すため Dialog は open=true で初めてマウントされ、
+  // handleOpenChange(true) が呼ばれず launchSource が null のままになるのを防ぐ。
+  // autoFocus は子の commit 時に実行されるため、layout phase の useLayoutEffect で
+  // それより前に document.activeElement（起動元）を記録する。
+  React.useLayoutEffect(() => {
+    if (open && typeof document !== "undefined" && launchSourceRef.current === null) {
+      launchSourceRef.current = document.activeElement as HTMLElement | null;
+    }
+  }, [open, launchSourceRef]);
 
   return (
     <DialogProvider
@@ -223,7 +236,7 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
   // ダイアログが開いたら固定する。これは Dialog を介さずに DialogContent を直接使う場合の
   // フォールバック。Dialog 経由の場合は launchSource（onOpenChange 呼び出し直前に
   // document.activeElement を保存したもの）が優先されるため、autoFocus の影響を受けない。
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (typeof document === "undefined") return;
     if (open) return;
     const handleFocus = (e: FocusEvent) => {
