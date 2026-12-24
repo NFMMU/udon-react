@@ -125,7 +125,6 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
   const { open, onOpenChange } = useDialog();
   const ref = React.useRef<HTMLDivElement>(null);
   const previousActiveElement = React.useRef<HTMLElement | null>(null);
-  const prevOpen = React.useRef(false);
   const onCloseRef = React.useRef(onClose);
   // コミット時に同期する。レンダー中に ref を書き換えると、React がレンダーを再再生・破棄した際に
   // コミットしない UI から値が漏れうる（React Doctor: no-ref-current-in-render）。
@@ -133,17 +132,18 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
     onCloseRef.current = onClose;
   });
 
-  // ダイアログを開く直前 (autoFocus 要素がマウントする前) のフォーカス要素を保存。
-  // 閉じたときに元の要素へフォーカスを戻す。SSR では document を参照しない。
-  // open=false→true の遷移時だけ保存し、それ以降の open=true render では上書きしない。
-  // useLayoutEffect を使うことで DOM 更新後に同期的に document.activeElement を取得し、
-  // ブラウザの autoFocus 実行前に起動元を記録する。
-  React.useLayoutEffect(() => {
+  // ダイアログが開く直前のフォーカス要素（起動元）を記録する。
+  // open=false の間は focusin イベントでフォーカス移動を追跡し、
+  // ダイアログが開いたら固定する。これにより autoFocus の実行前後に関わらず、
+  // 起動元が保存される。SSR では document を参照しない。
+  React.useEffect(() => {
     if (typeof document === "undefined") return;
-    if (open && !prevOpen.current) {
-      previousActiveElement.current = document.activeElement as HTMLElement | null;
-    }
-    prevOpen.current = open;
+    if (open) return;
+    const handleFocus = (e: FocusEvent) => {
+      previousActiveElement.current = e.target as HTMLElement | null;
+    };
+    document.addEventListener("focusin", handleFocus);
+    return () => document.removeEventListener("focusin", handleFocus);
   }, [open]);
 
   // Escape キーでダイアログを閉じる (onClose のインライン関数変更で effect が再実行されないよう ref を使う)
