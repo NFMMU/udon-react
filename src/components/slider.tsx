@@ -87,6 +87,10 @@ export const snapValue = (
     let hi = steps;
     while (lo < hi) {
       const mid = lo + Math.ceil((hi - lo) / 2);
+      // 浮動小数点丸めで mid === lo（min/safeStep + mid が lo と同じ値に丸まり、
+      // 境界がこれ以上進めない）なら探索を終了する。mid > lo の時は lo が
+      // 必ず mid 以上に進むため、無限ループにならない。
+      if (mid === lo) break;
       const candidate = (min / safeStep + mid) * safeStep;
       if (Number.isFinite(candidate) && candidate <= max) {
         lo = mid;

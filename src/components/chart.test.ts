@@ -43,4 +43,12 @@ describe("formatTick", () => {
     expect(formatTick(100)).toBe("100");
     expect(formatTick(0.05)).toBe("0.05");
   });
+
+  it("大きな値は指数表記の不要なゼロを削って返す（1e21 → 1e+21）", () => {
+    expect(formatTick(1e21)).toBe("1e+21");
+    expect(formatTick(1.23e21)).toBe("1.23e+21");
+    expect(formatTick(1e15)).toBe("1e+15");
+    expect(formatTick(-1e21)).toBe("-1e+21");
+    expect(formatTick(1e-6)).toBe("0.000001");
+  });
 });

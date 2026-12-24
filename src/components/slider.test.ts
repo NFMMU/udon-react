@@ -100,4 +100,13 @@ describe("snapValue", () => {
     expect(result).not.toBe(Infinity);
     expect(result).toBeLessThanOrEqual(1.7e308);
   });
+
+  // 修正前: min/safeStep ≈ -1.7e18 で浮動小数点丸めにより mid === lo が続き、
+  // 二分探索の境界が進まず無限ループになる。
+  it("min=-1.7e308, max=1.7e308, step=1e290 で End は終了して有限な格子点を返す", () => {
+    const result = snapValue(1.7e308, -1.7e308, 1.7e308, 1e290);
+    expect(Number.isFinite(result)).toBe(true);
+    expect(result).toBeGreaterThanOrEqual(-1.7e308);
+    expect(result).toBeLessThanOrEqual(1.7e308);
+  });
 });

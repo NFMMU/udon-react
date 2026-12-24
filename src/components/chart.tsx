@@ -29,7 +29,14 @@ export const formatTick = (v: number): string => {
     // 指数表記でも末尾のゼロを除去（1e15+, 1e-7 などで "1.0000e+15" にならないよう）
     return v.toExponential(4).replace(/\.0+e/, "e").replace(/(\.\d*?[1-9])0+e/, "$1e");
   }
-  return v.toPrecision(15).replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
+  // 通常表記の末尾ゼロを除去（0.050000000000000 → "0.05"）
+  let s = v.toPrecision(15).replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
+  // 指数表記の有効数字部から不要な末尾ゼロも除去（1e21 → "1e+21"、1.2300e+15 → "1.23e+15"）
+  return s.replace(/^([+-]?)(\d+)(\.\d+)?e([+-]?\d+)$/, (_m, sign, int, frac, exp) => {
+    // frac は先頭のドットを含むため、先頭を除いてから末尾ゼロを除去する
+    const digits = (frac || "").slice(1).replace(/0+$/, "");
+    return `${sign}${int}${digits ? "." + digits : ""}e${exp}`;
+  });
 };
 
 export function Chart({

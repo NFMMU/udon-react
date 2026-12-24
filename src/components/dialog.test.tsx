@@ -3,6 +3,7 @@ import "@testing-library/jest-dom";
 import { render, screen, fireEvent } from "@testing-library/react";
 import React from "react";
 import { Dialog, DialogContent, DialogClose } from "./dialog";
+import { Modal } from "./feedback";
 
 function TestDialog() {
   const [open, setOpen] = React.useState(false);
@@ -71,6 +72,35 @@ describe("Dialog focus restoration", () => {
     // トリガー要素も削除されるため、フォーカスは body に戻る。
     expect(() => unmount()).not.toThrow();
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("Modal 経由のフォーカス復帰", () => {
+  function TestModalDialog() {
+    const [open, setOpen] = React.useState(false);
+    return (
+      <>
+        <button type="button" data-testid="trigger" onClick={() => setOpen(true)}>
+          開く
+        </button>
+        <Modal open={open} title="確認" onCancel={() => setOpen(false)}>
+          削除しますか？
+        </Modal>
+      </>
+    );
+  }
+
+  it("Modal を閉じたときフォーカスが起動ボタンに戻る", () => {
+    render(<TestModalDialog />);
+    const trigger = screen.getByTestId("trigger");
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("取消"));
+    expect(document.activeElement).toBe(trigger);
   });
 });
 

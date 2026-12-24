@@ -216,14 +216,16 @@ function svgTransformToCss(svgTransform: string | undefined): string | undefined
       const name = fn.toLowerCase();
       const parts = (args as string).split(/[\s,]+/).filter((n: string) => n !== "");
       const isTranslate = name === "translate";
-      const isAngle = name === "rotate" || name === "skewX" || name === "skewY";
+      // fn は toLowerCase で小文字化済み（line 216）のため、比較値も小文字で揃える
+      const isAngle = name === "rotate" || name === "skewx" || name === "skewy";
       const nums = parts.map((n) => {
         if (/^-?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(n)) {
           return isTranslate ? `${n}px` : isAngle ? `${n}deg` : n;
         }
         return n;
       });
-      return `${name}(${nums.join(", ")})`;
+      // 元の綴り（skewX/skewY など）を保って出力する
+      return `${fn}(${nums.join(", ")})`;
     },
   );
 }
