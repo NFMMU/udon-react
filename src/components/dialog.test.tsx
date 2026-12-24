@@ -73,3 +73,72 @@ describe("Dialog focus restoration", () => {
     expect(document.activeElement).toBe(document.body);
   });
 });
+
+describe("入れ子ダイアログ", () => {
+  function TestNestedDialog() {
+    const [parentOpen, setParentOpen] = React.useState(false);
+    const [childOpen, setChildOpen] = React.useState(false);
+    return (
+      <>
+        <button type="button" data-testid="parent-trigger" onClick={() => setParentOpen(true)}>
+          親を開く
+        </button>
+        <Dialog open={parentOpen} onOpenChange={setParentOpen}>
+          <DialogContent onClose={() => setParentOpen(false)}>
+            <input data-testid="parent-input" />
+            <button type="button" data-testid="open-child" onClick={() => setChildOpen(true)}>
+              子を開く
+            </button>
+            <Dialog open={childOpen} onOpenChange={setChildOpen}>
+              <DialogContent onClose={() => setChildOpen(false)}>
+                <input data-testid="child-input" />
+                <DialogClose>子を閉じる</DialogClose>
+              </DialogContent>
+            </Dialog>
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+  }
+
+  it("子を Escape で閉じても親は開いたまま", () => {
+    render(<TestNestedDialog />);
+    fireEvent.click(screen.getByTestId("parent-trigger"));
+    fireEvent.click(screen.getByTestId("open-child"));
+    expect(screen.getByTestId("child-input")).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("child-input")).not.toBeInTheDocument();
+    expect(screen.getByTestId("parent-input")).toBeInTheDocument();
+  });
+
+  it("子を閉じた後、親の Tab 操作は親ダイアログ内に留まる", () => {
+    render(<TestNestedDialog />);
+    fireEvent.click(screen.getByTestId("parent-trigger"));
+    fireEvent.click(screen.getByTestId("open-child"));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("child-input")).not.toBeInTheDocument();
+
+    const dialogs = screen.getAllByRole("dialog");
+    const parentDialog = dialogs[0];
+    parentDialog.focus();
+    expect(document.activeElement).toBe(parentDialog);
+
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(parentDialog);
+  });
+
+  it("子を閉じた後、親の Shift+Tab 操作も親ダイアログ内に留まる", () => {
+    render(<TestNestedDialog />);
+    fireEvent.click(screen.getByTestId("parent-trigger"));
+    fireEvent.click(screen.getByTestId("open-child"));
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    const dialogs = screen.getAllByRole("dialog");
+    const parentDialog = dialogs[0];
+    parentDialog.focus();
+
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(parentDialog);
+  });
+});
