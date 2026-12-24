@@ -62,6 +62,7 @@ const DialogContext = React.createContext<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
   launchSource: React.MutableRefObject<HTMLElement | null>;
+  previousActiveElement: React.MutableRefObject<HTMLElement | null>;
 } | null>(null);
 
 export function useDialog() {
@@ -76,6 +77,7 @@ interface DialogProviderProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   launchSource: React.MutableRefObject<HTMLElement | null>;
+  previousActiveElement: React.MutableRefObject<HTMLElement | null>;
   children: React.ReactNode;
 }
 
@@ -83,10 +85,11 @@ function DialogProvider({
   open,
   onOpenChange,
   launchSource,
+  previousActiveElement,
   children,
 }: DialogProviderProps) {
   return (
-    <DialogContext.Provider value={{ open, onOpenChange, launchSource }}>
+    <DialogContext.Provider value={{ open, onOpenChange, launchSource, previousActiveElement }}>
       {children}
     </DialogContext.Provider>
   );
@@ -98,11 +101,47 @@ export interface DialogProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
 }
 
+// ダイアログのキー処理で「最前面のダイアログ」を特定するための探索。
+// document.activeElement を含む最も内側の role="dialog" / role="alertdialog" を返す。
+// document.activeElement が body または null（フォーカス lost）の場合は、
+// document 内のすべてのダイアログから dialogElement が最も内側（子ダイアログを
+// 持たない）かを判定し、最前面なら dialogElement 自身を返す。
+function findActiveDialog(
+  dialogElement: HTMLElement | null,
+): HTMLElement | null {
+  if (!dialogElement) return null;
+  let active: HTMLElement | null = document.activeElement as HTMLElement | null;
+  while (active && active !== document.body) {
+    const role = active.getAttribute("role");
+    if (role === "dialog" || role === "alertdialog") break;
+    active = active.parentElement;
+  }
+  if (!active || active === document.body) {
+    // フォーカス lost: dialogElement の子孫に他のダイアログがなければ最前面とみなす
+    const allDialogs = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        '[role="dialog"], [role="alertdialog"]',
+      ),
+    );
+    const hasChildDialog = allDialogs.some(
+      (d) => d !== dialogElement && dialogElement.contains(d),
+    );
+    if (hasChildDialog) return null;
+    return dialogElement;
+  }
+  return active === dialogElement ? dialogElement : null;
+}
+
 export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
   // ダイアログが開く直前のフォーカス要素（起動元）を記録する。
   // onOpenChange(true) はダイアログがマウント・autoFocus 実行より前に呼ばれるため、
   // ここで document.activeElement を保存すれば autoFocus の影響を受けない。
   const launchSourceRef = React.useRef<HTMLElement | null>(null);
+  // DialogContent がアンマウントしても閉鎖中のフォーカス移動を追跡し、
+  // 再オープン時の復帰先に使う（Modal パスなどで DialogContent が
+  // 開いたままアンマウントされる場合に launchSource が古い値を保持しないよう）。
+  const dialogPreviousActiveElement = React.useRef<HTMLElement | null>(null);
+
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
       if (nextOpen && typeof document !== "undefined") {
@@ -113,11 +152,31 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
     [onOpenChange],
   );
 
+  // open=false になったら起動元を消去。DialogContent の unmount でも呼ばれるため、
+  // 再オープン時に前回の起動元が持ち越されない。
+  React.useEffect(() => {
+    if (!open) {
+      launchSourceRef.current = null;
+    }
+  }, [open, launchSourceRef]);
+
+  // open=false の間は focusin でフォーカス移動を追跡し、再オープン時の復帰先に使う。
+  React.useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (open) return;
+    const handleFocus = (e: FocusEvent) => {
+      dialogPreviousActiveElement.current = e.target as HTMLElement | null;
+    };
+    document.addEventListener("focusin", handleFocus);
+    return () => document.removeEventListener("focusin", handleFocus);
+  }, [open]);
+
   return (
     <DialogProvider
       open={open}
       onOpenChange={handleOpenChange}
       launchSource={launchSourceRef}
+      previousActiveElement={dialogPreviousActiveElement}
     >
       {children}
     </DialogProvider>
@@ -147,9 +206,11 @@ export interface DialogContentProps extends React.HTMLAttributes<HTMLDivElement>
 }
 
 export function DialogContent({ onClose, className, children, ...props }: DialogContentProps) {
-  const { open, onOpenChange, launchSource } = useDialog();
+  const { open, onOpenChange, launchSource, previousActiveElement } = useDialog();
   const ref = React.useRef<HTMLDivElement>(null);
-  const previousActiveElement = React.useRef<HTMLElement | null>(null);
+  // Dialog を介さずに DialogContent を直接使う場合のフォールバック。
+  // Dialog 経由の場合はコンテキストの previousActiveElement が優先される。
+  const fallbackPreviousActiveElement = React.useRef<HTMLElement | null>(null);
   const onCloseRef = React.useRef(onClose);
   // コミット時に同期する。レンダー中に ref を書き換えると、React がレンダーを再再生・破棄した際に
   // コミットしない UI から値が漏れうる（React Doctor: no-ref-current-in-render）。
@@ -166,25 +227,21 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
     if (typeof document === "undefined") return;
     if (open) return;
     const handleFocus = (e: FocusEvent) => {
-      previousActiveElement.current = e.target as HTMLElement | null;
+      fallbackPreviousActiveElement.current = e.target as HTMLElement | null;
     };
     document.addEventListener("focusin", handleFocus);
     return () => document.removeEventListener("focusin", handleFocus);
   }, [open]);
 
   // Escape キーでダイアログを閉じる (onClose のインライン関数変更で effect が再実行されないよう ref を使う)
-  // 入れ子ダイアログ対応：document.activeElement を含む最も内側の role="dialog" が
-  // このダイアログ要素の時だけ Escape を処理し、親ダイアログを誤って閉じない。
+  // 入れ子ダイアログ対応：最前面のダイアログ（role="dialog" / "alertdialog"）だけが
+  // Escape を処理し、親ダイアログを誤って閉じない。document.activeElement が body の
+  // 場合（フォーカス lost）も最前面のみが処理する。
   React.useEffect(() => {
     if (!open) return;
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      let activeDialog: HTMLElement | null = document.activeElement as HTMLElement | null;
-      while (activeDialog && activeDialog !== document.body) {
-        if (activeDialog.getAttribute("role") === "dialog") break;
-        activeDialog = activeDialog.parentElement;
-      }
-      if (activeDialog !== ref.current) return;
+      if (findActiveDialog(ref.current) !== ref.current) return;
       onOpenChange(false);
       onCloseRef.current?.();
     };
@@ -253,15 +310,11 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
       if (e.key !== "Tab") return;
       const dialogElement = ref.current;
       if (!dialogElement) return;
-      // 最前面のダイアログ（document.activeElement を含む最も内側のダイアログ）だけが
-      // Tab イベントを処理する。入れ子の場合、外側のダイアログのリスナーが子ダイアログ
-      // の Tab 処理を邪魔しないようにする。
-      let activeDialog: HTMLElement | null = document.activeElement as HTMLElement | null;
-      while (activeDialog && activeDialog !== document.body) {
-        if (activeDialog.getAttribute("role") === "dialog") break;
-        activeDialog = activeDialog.parentElement;
-      }
-      if (activeDialog !== dialogElement) return;
+      // 最前面のダイアログ（role="dialog" / "alertdialog"）だけが Tab イベントを
+      // 処理する。入れ子の場合、外側のダイアログのリスナーが子ダイアログの
+      // Tab 処理を邪魔しないようにする。document.activeElement が body の場合も
+      // 最前面のみが処理する。
+      if (findActiveDialog(dialogElement) !== dialogElement) return;
       const focusable = Array.from(
         dialogElement.querySelectorAll<HTMLElement>(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"]), [contenteditable="true"], summary, iframe, audio[controls], video[controls]',

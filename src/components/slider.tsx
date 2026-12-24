@@ -94,11 +94,42 @@ export function Slider({
   const safeStep = step && Number.isFinite(step) ? Math.abs(step) : 1;
   const sliderRef = React.useRef<HTMLDivElement>(null);
   const disabledRef = React.useRef(disabled);
+  // ドラッグ中に最新の props を参照するための ref。mousedown 時のクロージャに
+  // 依存せず、useEffect で常に最新値を同期する。
+  const minRef = React.useRef(min);
+  const maxRef = React.useRef(max);
+  const stepRef = React.useRef(step);
+  const onValueChangeRef = React.useRef(onValueChange);
+  // アンマウント時に document リスナーを確実に解除するための保持先。
+  const dragListenersRef = React.useRef<{
+    move: (e: MouseEvent) => void;
+    up: () => void;
+  } | null>(null);
+
   React.useEffect(() => {
     disabledRef.current = disabled;
   }, [disabled]);
+
+  React.useEffect(() => {
+    minRef.current = min;
+    maxRef.current = max;
+    stepRef.current = step;
+    onValueChangeRef.current = onValueChange;
+  });
+
   const [internalValue, setInternalValue] = React.useState(defaultValue ?? min);
   const currentValue = value !== undefined ? value : internalValue;
+
+  // コンポーネントアンマウント時にドラッグ中の document リスナーを解除する。
+  React.useEffect(() => {
+    return () => {
+      if (dragListenersRef.current) {
+        document.removeEventListener("mousemove", dragListenersRef.current.move);
+        document.removeEventListener("mouseup", dragListenersRef.current.up);
+        dragListenersRef.current = null;
+      }
+    };
+  }, []);
 
   const handleMouseDown = (e: React.MouseEvent) => {
     if (disabled) return;
@@ -108,29 +139,51 @@ export function Slider({
     // 幅 0 の要素では 0/0 で NaN になり onValueChange に NaN が漏れるため、処理を返す。
     if (rect.width <= 0) return;
     const percentage = (e.clientX - rect.left) / rect.width;
-    // max - min が Infinity のとき percentage=0 で 0 * Infinity = NaN になるため、
-    // 比率 0 のときは min を返す。正の比率では従来の式を維持する。
-    const raw = percentage <= 0 ? min : min + percentage * (max - min);
-    const newValue = snapValue(clampValue(raw, min, max), min, max, step);
+    // max - min が非有限（±Infinity 含む）の場合、min + percentage * (max - min) は
+    // Infinity や NaN になるため、min と max を分けて比率を適用する。
+    // 通常の範囲では元の式と数学的に等価な結果になる。
+    let raw: number;
+    if (percentage <= 0) {
+      raw = min;
+    } else if (!Number.isFinite(max - min)) {
+      raw = min * (1 - percentage) + max * percentage;
+    } else {
+      raw = min + percentage * (max - min);
+    }
+    const newValue = snapValue(clampValue(raw, minRef.current, maxRef.current), minRef.current, maxRef.current, stepRef.current);
     setInternalValue(newValue);
-    onValueChange?.(newValue);
+    onValueChangeRef.current?.(newValue);
 
     const handleMouseMove = (moveEvent: MouseEvent) => {
       if (disabledRef.current) return;
       const currentRect = sliderRef.current?.getBoundingClientRect() ?? rect;
       if (currentRect.width <= 0) return;
       const movePercentage = (moveEvent.clientX - currentRect.left) / currentRect.width;
-      const rawMove = movePercentage <= 0 ? min : min + movePercentage * (max - min);
-      const moveValue = snapValue(clampValue(rawMove, min, max), min, max, step);
+      let rawMove: number;
+      if (movePercentage <= 0) {
+        rawMove = minRef.current;
+      } else if (!Number.isFinite(maxRef.current - minRef.current)) {
+        rawMove = minRef.current * (1 - movePercentage) + maxRef.current * movePercentage;
+      } else {
+        rawMove = minRef.current + movePercentage * (maxRef.current - minRef.current);
+      }
+      const moveValue = snapValue(
+        clampValue(rawMove, minRef.current, maxRef.current),
+        minRef.current,
+        maxRef.current,
+        stepRef.current,
+      );
       setInternalValue(moveValue);
-      onValueChange?.(moveValue);
+      onValueChangeRef.current?.(moveValue);
     };
 
     const handleMouseUp = () => {
       document.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseup", handleMouseUp);
+      dragListenersRef.current = null;
     };
 
+    dragListenersRef.current = { move: handleMouseMove, up: handleMouseUp };
     document.addEventListener("mousemove", handleMouseMove);
     document.addEventListener("mouseup", handleMouseUp);
   };

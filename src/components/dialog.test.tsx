@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, beforeEach, afterEach } from "vitest";
 import "@testing-library/jest-dom";
 import { render, screen, fireEvent } from "@testing-library/react";
 import React from "react";
@@ -101,6 +101,20 @@ describe("入れ子ダイアログ", () => {
     );
   }
 
+  // jsdom では offsetParent が null になるため、フォーカス可能要素として
+  // 認識されるようテスト内でモックする。
+  beforeEach(() => {
+    Object.defineProperty(HTMLElement.prototype, "offsetParent", {
+      get: function () {
+        return document.body as HTMLElement;
+      },
+      configurable: true,
+    });
+  });
+  afterEach(() => {
+    delete (HTMLElement.prototype as any).offsetParent;
+  });
+
   it("子を Escape で閉じても親は開いたまま", () => {
     render(<TestNestedDialog />);
     fireEvent.click(screen.getByTestId("parent-trigger"));
@@ -112,7 +126,7 @@ describe("入れ子ダイアログ", () => {
     expect(screen.getByTestId("parent-input")).toBeInTheDocument();
   });
 
-  it("子を閉じた後、親の Tab 操作は親ダイアログ内に留まる", () => {
+  it("子を閉じた後、親の Tab 操作で parent-input にフォーカスが移る", () => {
     render(<TestNestedDialog />);
     fireEvent.click(screen.getByTestId("parent-trigger"));
     fireEvent.click(screen.getByTestId("open-child"));
@@ -125,10 +139,10 @@ describe("入れ子ダイアログ", () => {
     expect(document.activeElement).toBe(parentDialog);
 
     fireEvent.keyDown(document, { key: "Tab" });
-    expect(document.activeElement).toBe(parentDialog);
+    expect(document.activeElement).toBe(screen.getByTestId("parent-input"));
   });
 
-  it("子を閉じた後、親の Shift+Tab 操作も親ダイアログ内に留まる", () => {
+  it("子を閉じた後、親の Shift+Tab 操作で open-child にフォーカスが移る", () => {
     render(<TestNestedDialog />);
     fireEvent.click(screen.getByTestId("parent-trigger"));
     fireEvent.click(screen.getByTestId("open-child"));
@@ -139,6 +153,6 @@ describe("入れ子ダイアログ", () => {
     parentDialog.focus();
 
     fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
-    expect(document.activeElement).toBe(parentDialog);
+    expect(document.activeElement).toBe(screen.getByTestId("open-child"));
   });
 });
