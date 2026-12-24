@@ -2,21 +2,24 @@ name: Test
 
 on:
   push:
-    branches: [main, fix/shadcn-ui-default-components-stability]
+    branches: [main]
   pull_request:
     branches: [main]
 
 jobs:
   test:
+    strategy:
+      matrix:
+        version: ["24", "26"]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-node@v4
+      - name: Install pnpm and Node.js
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
-          node-version: 24
-          cache: pnpm
+          runtime: node@${{matrix.version}}
+          cache: true
 
-      - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm run test
