@@ -10,16 +10,16 @@ describe("formatTick", () => {
     expect(formatTick(0.15)).toBe("0.15");
   });
 
-  it("1e-10 は極小値として指数表記 1.0000e-10 を返し 0 にならない", () => {
-    expect(formatTick(1e-10)).toBe("1.0000e-10");
+  it("1e-10 は極小値として指数表記 1e-10 を返し 0 にならない", () => {
+    expect(formatTick(1e-10)).toBe("1e-10");
   });
 
-  it("1.1e-10 は有効桁数を保持して 1.1000e-10 を返す", () => {
-    expect(formatTick(1.1e-10)).toBe("1.1000e-10");
+  it("1.1e-10 は有効桁数を保持して 1.1e-10 を返す", () => {
+    expect(formatTick(1.1e-10)).toBe("1.1e-10");
   });
 
-  it("1e-11 は 0 にならず 1.0000e-11 を返す", () => {
-    expect(formatTick(1e-11)).toBe("1.0000e-11");
+  it("1e-11 は 0 にならず 1e-11 を返す", () => {
+    expect(formatTick(1e-11)).toBe("1e-11");
   });
 
   it("1e-6 は閾値未満ではないため固定小数点 0.000001 を返す", () => {
@@ -30,8 +30,8 @@ describe("formatTick", () => {
     expect(formatTick(0)).toBe("0");
   });
 
-  it("負の極小値 -1e-10 は -1.0000e-10 を返す", () => {
-    expect(formatTick(-1e-10)).toBe("-1.0000e-10");
+  it("負の極小値 -1e-10 は -1e-10 を返す", () => {
+    expect(formatTick(-1e-10)).toBe("-1e-10");
   });
 
   it("Infinity は Infinity を返す", () => {

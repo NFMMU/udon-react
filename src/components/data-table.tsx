@@ -33,7 +33,7 @@ export function DataTable<T extends Record<string, unknown>>({
         <thead>
           <tr className="border-b">
             {selectable ? (
-              <th className="h-12 px-4 text-left text-xs font-medium text-muted-foreground">
+              <th className="h-12 px-4 text-left align-middle text-xs font-medium text-muted-foreground border-b border-border/50">
                 <input
                   type="checkbox"
                   className="h-4 w-4 shrink-0 rounded border-input bg-background text-primary ring-offset-background"
@@ -52,7 +52,7 @@ export function DataTable<T extends Record<string, unknown>>({
             ))}
           </tr>
         </thead>
-        <tbody className="[&_tr]:last:border-b-0">
+        <tbody className="[&_tr]:last:border-b-0 [&_tr:last-child>td]:border-b-0">
           {data.map((row, rowIndex) => {
             const rowId = row[columns[0].key] as keyof T;
             const isSelected = selectedId === rowId;

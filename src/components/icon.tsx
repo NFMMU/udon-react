@@ -206,27 +206,24 @@ export function Icon({ name, size, className, style, transform, width, height, .
 }
 
 // SVG の transform 属性構文 (例: rotate(90)) を CSS transform 構文 (例: rotate(90deg)) に変換する
+// .5, +90, 1e1 のような数値表記も認識し、translate は px、rotate/skew は deg、
+// scale/matrix は単位なしで出力し、引数の区切りをカンマに正規化する。
 function svgTransformToCss(svgTransform: string | undefined): string | undefined {
   if (!svgTransform) return undefined;
-  return svgTransform
-    .replace(/rotate\(\s*([^)]*?)\s*\)/g, (_, args) => {
-      const nums = (args.split(/[\s,]+/) as string[]).filter((n: string) => n !== '')
-        .map(n => /^-?\d+(\.\d+)?$/.test(n) ? n + 'deg' : n)
-        .join(', ');
-      return `rotate(${nums})`;
-    })
-    .replace(/translate\(\s*([^)]*?)\s*\)/g, (_, args) => {
-      const nums = (args.split(/[\s,]+/) as string[]).filter((n: string) => n !== '')
-        .map(n => /^-?\d+(\.\d+)?$/.test(n) ? n + 'px' : n)
-        .join(', ');
-      return `translate(${nums})`;
-    })
-    .replace(/skewX\(\s*([^)]*?)\s*\)/g, (_, args) => {
-      const n = args.trim();
-      return `skewX(${/^-?\d+(\.\d+)?$/.test(n) ? n + 'deg' : n})`;
-    })
-    .replace(/skewY\(\s*([^)]*?)\s*\)/g, (_, args) => {
-      const n = args.trim();
-      return `skewY(${/^-?\d+(\.\d+)?$/.test(n) ? n + 'deg' : n})`;
-    });
+  return svgTransform.replace(
+    /(rotate|translate|scale|skewX|skewY|matrix)\(\s*([^)]*)\s*\)/gi,
+    (_, fn, args) => {
+      const name = fn.toLowerCase();
+      const parts = (args as string).split(/[\s,]+/).filter((n: string) => n !== "");
+      const isTranslate = name === "translate";
+      const isAngle = name === "rotate" || name === "skewX" || name === "skewY";
+      const nums = parts.map((n) => {
+        if (/^-?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(n)) {
+          return isTranslate ? `${n}px` : isAngle ? `${n}deg` : n;
+        }
+        return n;
+      });
+      return `${name}(${nums.join(", ")})`;
+    },
+  );
 }

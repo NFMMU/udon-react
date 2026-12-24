@@ -178,9 +178,15 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
   // handleOpenChange(true) が呼ばれず launchSource が null のままになるのを防ぐ。
   // autoFocus は子の commit 時に実行されるため、layout phase の useLayoutEffect で
   // それより前に document.activeElement（起動元）を記録する。
+  // autoFocus されたダイアログ内の子要素を記録しないよう、body または null のみを
+  // 対象とする。ダイアログ内の要素（autoFocus された子）は previousActiveElement に
+  // 任せ、launchSource に記録しない。
   React.useLayoutEffect(() => {
     if (open && typeof document !== "undefined" && launchSourceRef.current === null) {
-      launchSourceRef.current = document.activeElement as HTMLElement | null;
+      const active = document.activeElement as HTMLElement | null;
+      if (!active || active === document.body) {
+        launchSourceRef.current = active;
+      }
     }
   }, [open, launchSourceRef]);
 

@@ -25,7 +25,10 @@ export const formatTick = (v: number): string => {
   if (v === 0) return "0";
   const abs = Math.abs(v);
   // 極小値（1e-6 未満）は指数表記で有効桁数を保持し、固定小数点での桁損失を防ぐ
-  if (abs < 1e-6) return v.toExponential(4);
+  if (abs < 1e-6) {
+    // 指数表記でも末尾のゼロを除去（1e15+, 1e-7 などで "1.0000e+15" にならないよう）
+    return v.toExponential(4).replace(/\.0+e/, "e").replace(/(\.\d*?[1-9])0+e/, "$1e");
+  }
   return v.toPrecision(15).replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
 };
 
@@ -41,7 +44,10 @@ export function Chart({
 
   const maxValue = Math.max(...data.map((d) => d.value));
   const domain = maxValue > 0 ? maxValue : 1;
-  const labelLeft = Math.max(40, String(Math.max(maxValue, 0)).length * 6 + 12);
+  // Y 軸ラベルは formatTick 適用後の文字列（指数表記や小数込み）の長さで
+  // 左マージンを決める。生の数値文字列長だと 1e15 などで桁が足りなくなる。
+  const maxLabel = formatTick(Math.max(maxValue, 0));
+  const labelLeft = Math.max(40, maxLabel.length * 6 + 12);
   const plotLeft = labelLeft;
   const barWidth = type === "bar" ? ((width - plotLeft) / data.length) * 0.6 : 0;
 

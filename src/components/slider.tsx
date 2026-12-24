@@ -57,14 +57,24 @@ export const snapValue = (
   // 分割した除算を使う（value / safeStep - min / safeStep）。これにより min=1e15, step=0.1 などの
   // 通常値の結果は変えずに、極端な範囲でも正しい格子点を選べる。
   const diff = value - min;
-  const quotient = roundToPrecision(
-    Number.isFinite(diff) ? diff / safeStep : value / safeStep - min / safeStep,
-    step,
-    min,
-  );
+  const rawQuotient = Number.isFinite(diff)
+    ? diff / safeStep
+    : value / safeStep - min / safeStep;
   // 商が非有限（値域が極端でオーバーフロー）の場合は [min, max] にクランプした有限値を返す。
-  if (!Number.isFinite(quotient)) {
+  if (!Number.isFinite(rawQuotient)) {
     return clampValue(value, min, max);
+  }
+  // 機械イプシロン程度の誤差のみ補正する（0.3 / 0.1 = 2.999… → 3）。
+  // 2.99 のような本来の中間値を 3 に繰り上げないため、丸めは極めて小さい誤差に限る。
+  let quotient = rawQuotient;
+  {
+    const nearest = Math.round(rawQuotient);
+    if (
+      Math.abs(nearest - rawQuotient) <
+      1e-9 * Math.max(1, Math.abs(nearest))
+    ) {
+      quotient = nearest;
+    }
   }
   const steps = Math.floor(quotient);
   // 積のオーバーフローを防ぐ：steps * safeStep が非有限の場合は二分探索で
@@ -72,10 +82,11 @@ export const snapValue = (
   if (!Number.isFinite(steps * safeStep)) {
     // mid * safeStep がオーバーフローするため、(min / safeStep + mid) * safeStep で
     // 格子点を計算する。min / safeStep は正規化された値なのでオーバーフローしない。
+    // lo + hi がオーバーフローしないよう lo + (hi - lo) / 2 を使う。
     let lo = 0;
     let hi = steps;
     while (lo < hi) {
-      const mid = Math.ceil((lo + hi) / 2);
+      const mid = lo + Math.ceil((hi - lo) / 2);
       const candidate = (min / safeStep + mid) * safeStep;
       if (Number.isFinite(candidate) && candidate <= max) {
         lo = mid;

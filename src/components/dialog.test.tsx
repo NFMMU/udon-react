@@ -103,7 +103,12 @@ describe("入れ子ダイアログ", () => {
 
   // jsdom では offsetParent が null になるため、フォーカス可能要素として
   // 認識されるようテスト内でモックする。
+  let originalOffsetParentDescriptor: PropertyDescriptor | undefined;
   beforeEach(() => {
+    originalOffsetParentDescriptor = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "offsetParent",
+    );
     Object.defineProperty(HTMLElement.prototype, "offsetParent", {
       get: function () {
         return document.body as HTMLElement;
@@ -112,7 +117,11 @@ describe("入れ子ダイアログ", () => {
     });
   });
   afterEach(() => {
-    delete (HTMLElement.prototype as any).offsetParent;
+    if (originalOffsetParentDescriptor) {
+      Object.defineProperty(HTMLElement.prototype, "offsetParent", originalOffsetParentDescriptor);
+    } else {
+      delete (HTMLElement.prototype as any).offsetParent;
+    }
   });
 
   it("子を Escape で閉じても親は開いたまま", () => {
