@@ -7,6 +7,11 @@ import { cn } from "../lib/cn";
 // 最初のロックで元の overflow とその優先度を保存し、最後の解除でのみ復元する。
 let scrollLockCount = 0;
 
+// 現在開いているダイアログ要素の登録簿。退出中（open=false でアニメーション中に
+// DOM にまだ残っている）ダイアログを最前面判定から除外するために使う。
+// DialogContent の mount/unmount と open の変化で登録・削除する。
+export const openDialogRegistry = new Set<HTMLElement>();
+
 interface SavedOverflow {
   overflow: string;
   overflowX: string;
@@ -117,12 +122,14 @@ function findActiveDialog(
     active = active.parentElement;
   }
   if (!active || active === document.body) {
-    // フォーカス lost: dialogElement の子孫に他のダイアログがなければ最前面とみなす
+    // フォーカス lost: dialogElement の子孫に他のダイアログがなければ最前面とみなす。
+    // openDialogRegistry に登録されている（＝現在開いている）ダイアログのみを候補とし、
+    // 退出中で DOM にまだ残っているダイアログは無視する。
     const allDialogs = Array.from(
       document.querySelectorAll<HTMLElement>(
         '[role="dialog"], [role="alertdialog"]',
       ),
-    );
+    ).filter((d) => openDialogRegistry.has(d));
     // 子ダイアログを持つダイアログは最前面ではない（子がキー処理を担う）。
     const hasChildDialog = allDialogs.some(
       (d) => d !== dialogElement && dialogElement.contains(d),
@@ -180,15 +187,17 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
 
   // Modal は open=false の間 Dialog をマウントしないため、open=true での初回レンダー
   // では handleOpenChange(true) が呼ばれず launchSourceRef が null のままになる。
-  // 子の autoFocus は layout effect より先に実行されるため、layout effect での後追い保存では
-  // ダイアログ内の入力欄が読まれてしまい、launchSourceRef が null のまま閉鎖後の復帰先が失われる（#5051957692）。
-  // そこでレンダー中に document.activeElement を読み、autoFocus より前に起動ボタンを記録する。
+  // そこで挿入エフェクト（DOM 挿入直前、autoFocus / focus() より前）で
+  // document.activeElement を読み、起動ボタンを記録する。
   // この時点では「今回開く Dialog」はまだマウントされていないため、親 Dialog 内の起動ボタンも
   // 「今回開く Dialog 自身」ではない要素として記録され、閉鎖後の復帰先に使われる（#5051957694）。
   // handleOpenChange で既に保存済み（DialogTrigger 経由）の場合は上書きしない。
-  if (open && typeof document !== "undefined" && launchSourceRef.current === null) {
-    launchSourceRef.current = document.activeElement as HTMLElement | null;
-  }
+  // レンダー中の ref 代入は避ける（React Doctor: no-ref-current-in-render）。
+  React.useInsertionEffect(() => {
+    if (open && typeof document !== "undefined" && launchSourceRef.current === null) {
+      launchSourceRef.current = document.activeElement as HTMLElement | null;
+    }
+  }, [open, launchSourceRef]);
 
   return (
     <DialogProvider
@@ -267,6 +276,21 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
   }, [open, onOpenChange]);
+
+  // 開いているダイアログのみを登録簿に入れる。退出中のダイアログは
+  // findActiveDialog の最前面判定から除外される。
+  React.useEffect(() => {
+    const dialogElement = ref.current;
+    if (!dialogElement) return;
+    if (open) {
+      openDialogRegistry.add(dialogElement);
+    } else {
+      openDialogRegistry.delete(dialogElement);
+    }
+    return () => {
+      openDialogRegistry.delete(dialogElement);
+    };
+  }, [open]);
 
   const prevOpenRef = React.useRef(open);
 

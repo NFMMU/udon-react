@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { cn } from "../lib/cn";
+import { openDialogRegistry } from "./dialog";
 
 const DrawerContext = React.createContext<{
   open: boolean;
@@ -76,6 +77,22 @@ export function DrawerContent({
 }: DrawerContentProps) {
   const { open, onOpenChange } = useDrawer();
   const [isExiting, setIsExiting] = React.useState(false);
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+
+  // 開いている間だけ登録簿に入れ、退出中（300ms の退場アニメーション中）や閉状態では
+  // findActiveDialog の最前面判定から除外する。
+  React.useEffect(() => {
+    const dialogElement = dialogRef.current;
+    if (!dialogElement) return;
+    if (open) {
+      openDialogRegistry.add(dialogElement);
+    } else {
+      openDialogRegistry.delete(dialogElement);
+    }
+    return () => {
+      openDialogRegistry.delete(dialogElement);
+    };
+  }, [open]);
   // 一度でも開いたことがあるか。初期閉状態では何も描画しないために使用する。
   // 初期状態が open=true の場合も即座に表示するため、初期値を open で初期化する。
   const [hasBeenOpen, setHasBeenOpen] = React.useState(open);
@@ -136,6 +153,7 @@ export function DrawerContent({
     React.createElement(
       "div",
       {
+        ref: dialogRef,
         className: cn(
           "fixed inset-y-0 z-50 flex flex-col w-[90vw] max-w-[420px] shadow-lg ring-1 ring-black ring-opacity-5 transition-transform duration-300 ease-in-out",
           side === "right" ? "right-0" : "left-0",

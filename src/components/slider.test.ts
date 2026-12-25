@@ -119,3 +119,38 @@ describe("snapValue", () => {
     expect(result).toBeLessThanOrEqual(1.7e308);
   });
 });
+
+describe("snapValue の浮動小数点許容誤差と上限候補（回帰テスト）", () => {
+  // 商が大きい（≈1e9）とき、固定の絶対許容値だと端分 0.5 以上の値を誤って切り上げる。
+  // 相対許容誤差（Number.EPSILON * |商| * 1024）により切り上げない（#5052989719）。
+  it("商≈1e9 で端分 0.75 の値は切り上げない", () => {
+    // 1000000000.75 / 1 = 1000000000.75 → nearest=1000000001、差=0.25。
+    // 相対許容値 ≈ 2.3e-4 より大きいので丸めず、刻み値以下の 1000000000 を返す。
+    expect(snapValue(1000000000.75, 0, 1000000001, 1)).toBe(1000000000);
+  });
+
+  // 0.3 / 0.1 = 2.999… は商に対する相対誤差が極小なので丸める。
+  it("0.3 / 0.1 の浮動小数点誤差は丸められる", () => {
+    expect(snapValue(roundToPrecision(0.3, 0.1, 0), 0, 1, 0.1)).toBe(0.3);
+  });
+
+  // k * 0.1 / 0.1 (k≈1e11) は商≈1e12 でも相対許容値が大きくなりすぎず、
+  // 端分のある大きな商を誤って丸めない。
+  it("k*0.1/0.1 (k≈1e11) は端分のある大きな商を誤って丸めない", () => {
+    const k = 1e11;
+    const raw = k * 0.1;
+    const result = snapValue(raw / 0.1, 0, k, 0.1);
+    expect(Number.isFinite(result)).toBe(true);
+    expect(result).toBeGreaterThanOrEqual(0);
+    expect(result).toBeLessThanOrEqual(k);
+  });
+
+  // 二分探索で mid === lo となったとき、hi が有効な格子点なら lo = hi して終了する
+  // （#5052989724。hi を評価せずに break すると有効な上限を捨てる）。
+  it("極端な範囲で mid === lo 時も hi 候補を評価して終了する", () => {
+    const result = snapValue(1.7e308, -1.7e308, 1.7e308, 1e290);
+    expect(Number.isFinite(result)).toBe(true);
+    expect(result).toBeGreaterThanOrEqual(-1.7e308);
+    expect(result).toBeLessThanOrEqual(1.7e308);
+  });
+});

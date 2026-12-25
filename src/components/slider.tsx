@@ -69,10 +69,12 @@ export const snapValue = (
   let quotient = rawQuotient;
   {
     const nearest = Math.round(rawQuotient);
-    if (
-      Math.abs(nearest - rawQuotient) <
-      1e-9 * Math.max(1, Math.abs(nearest))
-    ) {
+    // 許容誤差を固定値ではなく商の大きさに対する相対値にする。
+    // Number.EPSILON の倍数を rawQuotient に掛けた値を使うことで、
+    // 大きい商（例: 1e9 以上）でも絶対値 1 程度の過大な許容値にならず、
+    // 端数 0.5 以上の値を誤って切り上げるのを防ぐ（#5052989719）。
+    const tolerance = Number.EPSILON * Math.abs(rawQuotient) * 1024;
+    if (Math.abs(nearest - rawQuotient) < tolerance) {
       quotient = nearest;
     }
   }
@@ -93,7 +95,14 @@ export const snapValue = (
       // hi = mid - 1 が無効になる上限停止。これは candidate が無効で hi を
       // 減らす分岐のみで適用する。有効な候補（isFinite かつ <= max）では
       // lo = mid で進め、その時点で lo === hi となりループが正常終了する。
-      if (mid === lo) break;
+      if (mid === lo) {
+        // lo が停止する直前、hi の候補が有効な格子点なら
+        // それを採用してから終了する。hi を評価せずに break すると
+        // 有効な上限を捨てて 1 段階下の値を返してしまう（#5052989724）。
+        const top = (min / safeStep + hi) * safeStep;
+        if (hi > lo && Number.isFinite(top) && top <= max) lo = hi;
+        break;
+      }
       const candidate = (min / safeStep + mid) * safeStep;
       if (Number.isFinite(candidate) && candidate <= max) {
         lo = mid;

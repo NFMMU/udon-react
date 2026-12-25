@@ -3,6 +3,7 @@ import "@testing-library/jest-dom";
 import { render, screen, fireEvent } from "@testing-library/react";
 import React from "react";
 import { Dialog, DialogContent, DialogClose } from "./dialog";
+import { Drawer, DrawerContent } from "./drawer";
 import { Modal } from "./feedback";
 
 function TestDialog() {
@@ -341,5 +342,102 @@ describe("兄弟ダイアログ", () => {
     fireEvent.keyDown(document, { key: "Tab" });
     expect(document.activeElement).toBe(screen.getByTestId("dialog-b-input"));
     expect(document.activeElement).not.toBe(screen.getByTestId("dialog-a-input"));
+  });
+});
+
+describe("退出中のダイアログを最前面判定から除外", () => {
+  function TestDrawerAndDialog() {
+    const [drawerOpen, setDrawerOpen] = React.useState(false);
+    const [dialogOpen, setDialogOpen] = React.useState(false);
+    return (
+      <>
+        <button type="button" data-testid="open-drawer" onClick={() => setDrawerOpen(true)}>
+          ドロワーを開く
+        </button>
+        <button type="button" data-testid="open-dialog" onClick={() => setDialogOpen(true)}>
+          ダイアログを開く
+        </button>
+        <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
+          <DrawerContent onClose={() => setDrawerOpen(false)}>
+            <input data-testid="drawer-input" />
+            <button type="button" data-testid="close-drawer" onClick={() => setDrawerOpen(false)}>
+              閉じる
+            </button>
+          </DrawerContent>
+        </Drawer>
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogContent onClose={() => setDialogOpen(false)}>
+            <input data-testid="dialog-input" />
+            <DialogClose>閉じる</DialogClose>
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+  }
+
+  // jsdom では offsetParent が null になるため、フォーカス可能要素として
+  // 認識されるようテスト内でモックする。
+  let originalOffsetParentDescriptor: PropertyDescriptor | undefined;
+  beforeEach(() => {
+    originalOffsetParentDescriptor = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "offsetParent",
+    );
+    Object.defineProperty(HTMLElement.prototype, "offsetParent", {
+      get: function () {
+        return document.body as HTMLElement;
+      },
+      configurable: true,
+    });
+  });
+  afterEach(() => {
+    if (originalOffsetParentDescriptor) {
+      Object.defineProperty(HTMLElement.prototype, "offsetParent", originalOffsetParentDescriptor);
+    } else {
+      delete (HTMLElement.prototype as any).offsetParent;
+    }
+  });
+
+  it("退出中のドロワーは Escape の最前面判定から除外され、後から開いたダイアログだけが閉じる", () => {
+    render(<TestDrawerAndDialog />);
+
+    // ドロワーを開く
+    fireEvent.click(screen.getByTestId("open-drawer"));
+    expect(screen.getByTestId("drawer-input")).toBeInTheDocument();
+
+    // ドロワーを閉じる（300ms の退場アニメーション中、DOM には残る）
+    fireEvent.click(screen.getByTestId("close-drawer"));
+    expect(screen.getByTestId("drawer-input")).toBeInTheDocument();
+
+    // ダイアログを開く（DOM で後にレンダーされる＝最上位に重なる）
+    fireEvent.click(screen.getByTestId("open-dialog"));
+    expect(screen.getByTestId("dialog-input")).toBeInTheDocument();
+
+    // フォーカス lost
+    document.body.tabIndex = -1;
+    document.body.focus();
+    expect(document.activeElement).toBe(document.body);
+
+    // 最前面のダイアログだけが Escape を処理し、退出中のドロワーは閉じない
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("dialog-input")).not.toBeInTheDocument();
+    expect(screen.getByTestId("drawer-input")).toBeInTheDocument();
+  });
+
+  it("退出中のドロワーは Tab のフォーカス封じ込め対象からも除外される", () => {
+    render(<TestDrawerAndDialog />);
+
+    fireEvent.click(screen.getByTestId("open-drawer"));
+    fireEvent.click(screen.getByTestId("close-drawer"));
+    fireEvent.click(screen.getByTestId("open-dialog"));
+
+    document.body.tabIndex = -1;
+    document.body.focus();
+    expect(document.activeElement).toBe(document.body);
+
+    // Tab は最前面のダイアログだけが処理し、退出中のドロワーにはフォーカスを移さない
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(screen.getByTestId("dialog-input"));
+    expect(document.activeElement).not.toBe(screen.getByTestId("drawer-input"));
   });
 });
