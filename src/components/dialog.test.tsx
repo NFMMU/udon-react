@@ -2,7 +2,7 @@ import { describe, expect, it, beforeEach, afterEach } from "vitest";
 import "@testing-library/jest-dom";
 import { render, screen, fireEvent } from "@testing-library/react";
 import React from "react";
-import { Dialog, DialogContent, DialogClose } from "./dialog";
+import { Dialog, DialogContent, DialogClose, DialogTrigger } from "./dialog";
 import { Drawer, DrawerContent } from "./drawer";
 import { Modal } from "./feedback";
 
@@ -518,40 +518,38 @@ describe("拒否された開く要求の起動元", () => {
     const [open, setOpen] = React.useState(false);
     // 拒否フラグは ref で管理し、イベントハンドラ内で同期的に判定できるようにする（React の状態更新は非同期のため）。
     const rejectTRef = React.useRef(false);
+    // Dialog の内部ハンドラを通す：T の open=true はここで拒否され、launchSourceRef には T が記録される。
     const handleOpenChange = (next: boolean) => {
-      // T からの open=true は親が反映しない（拒否される）
       if (next && rejectTRef.current) return;
       setOpen(next);
     };
     return (
-      <>
-        <button type="button" data-testid="open-t" onClick={() => {
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent onClose={() => setOpen(false)}>
+          <input data-testid="dialog-input" />
+          <DialogClose>閉じる</DialogClose>
+        </DialogContent>
+        <DialogTrigger data-testid="open-t" onClick={() => {
           rejectTRef.current = true;
-          handleOpenChange(true);
         }}>
           Tを開く（拒否）
-        </button>
+        </DialogTrigger>
         <button type="button" data-testid="open-b" onClick={() => {
           rejectTRef.current = false;
-          handleOpenChange(true);
+          // B は親の状態更新から開く（Dialog の内部ハンドラを通さない）。
+          setOpen(true);
         }}>
           Bを開く
         </button>
-        <Dialog open={open} onOpenChange={handleOpenChange}>
-          <DialogContent onClose={() => setOpen(false)}>
-            <input data-testid="dialog-input" />
-            <DialogClose>閉じる</DialogClose>
-          </DialogContent>
-        </Dialog>
-      </>
+      </Dialog>
     );
   }
 
   it("拒否後の再オープンで、古い起動元ではなく新しいトリガーにフォーカスが戻る", () => {
     render(<TestRejectedLaunchSource />);
 
-    // T からの open=true は拒否され、ダイアログは開かない。
-    // 明示的に focus() して launchSource に open-t が記録された状態を作る。
+    // T からの open=true は Dialog のハンドラで拒否され、ダイアログは開かない。
+    // launchSourceRef には open-t が記録される（拒否済みの起動元が残る回帰の検証対象）。
     const openT = screen.getByTestId("open-t");
     openT.focus();
     fireEvent.click(openT);
