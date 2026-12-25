@@ -6,13 +6,16 @@ export interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 export function Progress({ value = 0, className, ...props }: ProgressProps) {
+  // アクセシブルな名前（aria-label 等）は内側の role="progressbar" 要素に渡し、
+  // スクリーンリーダーが進捗バーそのものを名前付きで発表できるようにする。
+  const { "aria-label": ariaLabel, ...restProps } = props;
   return (
     <div
       className={cn(
         "relative h-4 w-full overflow-hidden rounded-full border bg-secondary shadow",
         className,
       )}
-      {...props}
+      {...restProps}
     >
       <div
         className="h-full bg-primary"
@@ -21,6 +24,7 @@ export function Progress({ value = 0, className, ...props }: ProgressProps) {
         aria-valuemin={0}
         aria-valuemax={100}
         role="progressbar"
+        aria-label={ariaLabel}
       />
     </div>
   );
