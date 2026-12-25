@@ -198,12 +198,13 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
   // レンダー中の ref 代入は避ける（React Doctor: no-ref-current-in-render）。
   React.useInsertionEffect(() => {
     if (open && typeof document !== "undefined") {
-      // handleOpenChange で既に保存済みの起動元（DialogTrigger 経由）を尊重し、
-      // 今回の要求で保存した起動元は消去しない（CodeRabbit dialog.tsx:204 スレッド）。
-      // Modal パスでは handleOpenChange(true) が呼ばれないため、null なら document.activeElement を記録。
-      if (launchSourceRef.current === null) {
-        launchSourceRef.current = document.activeElement as HTMLElement | null;
-      }
+      // 拒否された開く要求で launchSourceRef に残った起動元が、
+      // 親による直接の open=true で次のオープンに持ち越されないよう、
+      // オープン時には常に最新の document.activeElement を起動元として記録し直す。
+      // 承認された要求でも handleOpenChange で同じ document.activeElement が
+      // 既に記録済みのため、実質的には保持される（CodeRabbit dialog.tsx:204 スレッド）。
+      launchSourceRef.current = null;
+      launchSourceRef.current = document.activeElement as HTMLElement | null;
     }
     prevOpenRef.current = open;
   }, [open, launchSourceRef]);
