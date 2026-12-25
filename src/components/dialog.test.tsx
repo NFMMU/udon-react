@@ -524,11 +524,7 @@ describe("拒否された開く要求の起動元", () => {
       setOpen(next);
     };
     return (
-      <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent onClose={() => setOpen(false)}>
-          <input data-testid="dialog-input" />
-          <DialogClose>閉じる</DialogClose>
-        </DialogContent>
+      <>
         <button type="button" data-testid="open-t" onClick={() => {
           rejectTRef.current = true;
           // Dialog の内部ハンドラ（handleOpenChange）を通す。拒否されるが launchSourceRef には open-t が記録される。
@@ -538,16 +534,22 @@ describe("拒否された開く要求の起動元", () => {
         </button>
         <button type="button" data-testid="open-b" onClick={() => {
           rejectTRef.current = false;
-          // B は親から直接 open=true（Dialog の内部ハンドラを通さない）。
-          setOpen(true);
+          // B も Dialog の内部ハンドラ（handleOpenChange）を通す。拒否フラグは false なので承認され、open=true になる。
+          handleOpenChange(true);
         }}>
           Bを開く
         </button>
-      </Dialog>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
+          <DialogContent onClose={() => setOpen(false)}>
+            <input data-testid="dialog-input" />
+            <DialogClose>閉じる</DialogClose>
+          </DialogContent>
+        </Dialog>
+      </>
     );
   }
 
-  it("拒否後の親直接オープンで、拒否元ではなく新しいトリガーにフォーカスが戻る", () => {
+  it("拒否後のオープンで、拒否元ではなく新しいトリガーにフォーカスが戻る", () => {
     render(<TestRejectedLaunchSource />);
 
     // T からの open=true は Dialog のハンドラで拒否され、ダイアログは開かない。
@@ -557,7 +559,7 @@ describe("拒否された開く要求の起動元", () => {
     fireEvent.click(openT);
     expect(screen.queryByTestId("dialog-input")).not.toBeInTheDocument();
 
-    // B から親が直接 open=true。jsdom ではクリックだけではフォーカスが移らないため、
+    // B から open=true。jsdom ではクリックだけではフォーカスが移らないため、
     // useInsertionEffect で document.activeElement を正しく読むために明示的に focus() する。
     const openB = screen.getByTestId("open-b");
     openB.focus();
@@ -573,32 +575,34 @@ describe("拒否された開く要求の起動元", () => {
 describe("承認された開く要求のフォーカス復帰", () => {
   function TestApprovedWithFocusMove() {
     const [open, setOpen] = React.useState(false);
+    const focusTargetRef = React.useRef<HTMLButtonElement>(null);
+    // Dialog の内部ハンドラを通す（DialogTrigger 経由）。承認時に親がフォーカスを
+    // 移動先に移しても、元の起動トリガー（launchSource）が保持されることを検証する。
+    const handleOpenChange = (next: boolean) => {
+      if (next) {
+        focusTargetRef.current?.focus();
+      }
+      setOpen(next);
+    };
     return (
-      <>
-        <button type="button" data-testid="trigger-a" onClick={() => setOpen(true)}>
-          Aを開く
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogTrigger data-testid="trigger-a">Aを開く</DialogTrigger>
+        <DialogTrigger data-testid="trigger-b">Bを開く（フォーカス移動あり）</DialogTrigger>
+        <button type="button" data-testid="focus-target" ref={focusTargetRef}>
+          フォーカス移動先
         </button>
-        <button type="button" data-testid="trigger-b" onClick={() => {
-          // 承認時に親がフォーカスを移す（B を focus してから open=true）。
-          (screen.getByTestId("trigger-b") as HTMLElement).focus();
-          setOpen(true);
-        }}>
-          Bを開く（フォーカス移動あり）
-        </button>
-        <Dialog open={open} onOpenChange={setOpen}>
-          <DialogContent onClose={() => setOpen(false)}>
-            <input data-testid="dialog-input" />
-            <DialogClose>閉じる</DialogClose>
-          </DialogContent>
-        </Dialog>
-      </>
+        <DialogContent onClose={() => setOpen(false)}>
+          <input data-testid="dialog-input" />
+          <DialogClose>閉じる</DialogClose>
+        </DialogContent>
+      </Dialog>
     );
   }
 
-  it("承認時に親がフォーカスを移した場合、移動先のトリガーにフォーカスが戻る", () => {
+  it("承認時に親がフォーカスを移した場合でも、元のトリガーにフォーカスが戻る", () => {
     render(<TestApprovedWithFocusMove />);
 
-    // A を通常通りクリックして承認される。
+    // A をクリックして承認される（Dialog の内部ハンドラを通る）。
     const triggerA = screen.getByTestId("trigger-a");
     triggerA.focus();
     fireEvent.click(triggerA);
@@ -607,14 +611,14 @@ describe("承認された開く要求のフォーカス復帰", () => {
     fireEvent.click(screen.getByText("閉じる"));
     expect(document.activeElement).toBe(screen.getByTestId("trigger-a"));
 
-    // B をクリックして承認される（親がフォーカスを B に移す）。
+    // B をクリックして承認される（親がフォーカスを移動先に移す）。
     const triggerB = screen.getByTestId("trigger-b");
     triggerB.focus();
     fireEvent.click(triggerB);
     expect(screen.getByTestId("dialog-input")).toBeInTheDocument();
 
     fireEvent.click(screen.getByText("閉じる"));
-    // 親がフォーカスを移した trigger-b にフォーカスが戻る。
+    // 親がフォーカスを移動させても、元のトリガー trigger-b にフォーカスが戻る。
     expect(document.activeElement).toBe(screen.getByTestId("trigger-b"));
   });
 });

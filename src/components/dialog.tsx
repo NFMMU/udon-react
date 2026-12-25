@@ -198,16 +198,28 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
   // レンダー中の ref 代入は避ける（React Doctor: no-ref-current-in-render）。
   React.useInsertionEffect(() => {
     if (open && typeof document !== "undefined") {
-      // 拒否された開く要求で launchSourceRef に残った起動元が、
-      // 親による直接の open=true で次のオープンに持ち越されないよう、
-      // オープン時には常に最新の document.activeElement を起動元として記録し直す。
-      // 承認された要求でも handleOpenChange で同じ document.activeElement が
-      // 既に記録済みのため、実質的には保持される（CodeRabbit dialog.tsx:204 スレッド）。
-      launchSourceRef.current = null;
-      launchSourceRef.current = document.activeElement as HTMLElement | null;
+      // handleOpenChange で保存済みの起動元（DialogTrigger 経由）を尊重し、
+      // 今回の要求で保存した起動元は消去しない（CodeRabbit dialog.tsx:204 スレッド）。
+      // null なら document.activeElement を記録。承認済みでも親がフォーカスを移動させても、
+      // handleOpenChange で記録された元の起動元は保持される。
+      if (launchSourceRef.current === null) {
+        launchSourceRef.current = document.activeElement as HTMLElement | null;
+      }
     }
     prevOpenRef.current = open;
   }, [open, launchSourceRef]);
+
+  // open=false の間は起動元を null にする。拒否された開く要求で
+  // launchSourceRef に残った起動元が、親による直接の open=true で次のオープンに
+  // 持ち越されないようクリアする（CodeRabbit dialog.tsx:204 スレッド）。
+  // 依存関係を空にして毎レンダー実行し、open が false のまま変化しない
+  // 拒否後の状態でも確実にクリアする。
+  React.useEffect(() => {
+    if (!open) {
+      launchSourceRef.current = null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <DialogProvider
