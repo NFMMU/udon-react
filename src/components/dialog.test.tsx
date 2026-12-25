@@ -258,3 +258,88 @@ describe("入れ子ダイアログ", () => {
     expect(document.activeElement).toBe(screen.getByTestId("open-child"));
   });
 });
+
+describe("兄弟ダイアログ", () => {
+  function TestSiblingDialogs() {
+    const [openA, setOpenA] = React.useState(false);
+    const [openB, setOpenB] = React.useState(false);
+    return (
+      <>
+        <button type="button" data-testid="open-a" onClick={() => setOpenA(true)}>
+          Aを開く
+        </button>
+        <button type="button" data-testid="open-b" onClick={() => setOpenB(true)}>
+          Bを開く
+        </button>
+        <Dialog open={openA} onOpenChange={setOpenA}>
+          <DialogContent onClose={() => setOpenA(false)}>
+            <input data-testid="dialog-a-input" />
+            <DialogClose>閉じるA</DialogClose>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={openB} onOpenChange={setOpenB}>
+          <DialogContent onClose={() => setOpenB(false)}>
+            <input data-testid="dialog-b-input" />
+            <DialogClose>閉じるB</DialogClose>
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+  }
+
+  // jsdom では offsetParent が null になるため、フォーカス可能要素として
+  // 認識されるようテスト内でモックする。
+  let originalOffsetParentDescriptor: PropertyDescriptor | undefined;
+  beforeEach(() => {
+    originalOffsetParentDescriptor = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "offsetParent",
+    );
+    Object.defineProperty(HTMLElement.prototype, "offsetParent", {
+      get: function () {
+        return document.body as HTMLElement;
+      },
+      configurable: true,
+    });
+  });
+  afterEach(() => {
+    if (originalOffsetParentDescriptor) {
+      Object.defineProperty(HTMLElement.prototype, "offsetParent", originalOffsetParentDescriptor);
+    } else {
+      delete (HTMLElement.prototype as any).offsetParent;
+    }
+  });
+
+  it("フォーカス lost 時に Escape は最前面のダイアログだけを閉じる", () => {
+    render(<TestSiblingDialogs />);
+    fireEvent.click(screen.getByTestId("open-a"));
+    fireEvent.click(screen.getByTestId("open-b"));
+    expect(screen.getByTestId("dialog-a-input")).toBeInTheDocument();
+    expect(screen.getByTestId("dialog-b-input")).toBeInTheDocument();
+
+    // フォーカスを body に移す（フォーカス lost 状態）
+    document.body.tabIndex = -1;
+    document.body.focus();
+    expect(document.activeElement).toBe(document.body);
+
+    // 最前面（後から開いた B）だけが閉じ、背面の A は開いたまま
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("dialog-b-input")).not.toBeInTheDocument();
+    expect(screen.getByTestId("dialog-a-input")).toBeInTheDocument();
+  });
+
+  it("フォーカス lost 時に Tab は背面にフォーカスを移さない", () => {
+    render(<TestSiblingDialogs />);
+    fireEvent.click(screen.getByTestId("open-a"));
+    fireEvent.click(screen.getByTestId("open-b"));
+
+    document.body.tabIndex = -1;
+    document.body.focus();
+    expect(document.activeElement).toBe(document.body);
+
+    // Tab は最前面のダイアログだけが処理し、背面にはフォーカスを移さない
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(screen.getByTestId("dialog-b-input"));
+    expect(document.activeElement).not.toBe(screen.getByTestId("dialog-a-input"));
+  });
+});
