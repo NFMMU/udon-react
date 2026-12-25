@@ -123,10 +123,15 @@ function findActiveDialog(
         '[role="dialog"], [role="alertdialog"]',
       ),
     );
+    // 子ダイアログを持つダイアログは最前面ではない（子がキー処理を担う）。
     const hasChildDialog = allDialogs.some(
       (d) => d !== dialogElement && dialogElement.contains(d),
     );
     if (hasChildDialog) return null;
+    // 兄弟ダイアログがある場合、DOM で最も後に現れる（＝最も上位に重なる）ダイアログのみを
+    // 最前面とする。開いている順序を管理し、フォーカス lost 時も最前面だけがキーを処理する。
+    const lastDialog = allDialogs[allDialogs.length - 1];
+    if (lastDialog !== dialogElement) return null;
     return dialogElement;
   }
   return active === dialogElement ? dialogElement : null;
@@ -173,26 +178,17 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
     return () => document.removeEventListener("focusin", handleFocus);
   }, [open]);
 
-  // Dialog が open=true で初めてマウントされた時に起動元を保存する。
-  // Modal は open=false の間 null を返すため Dialog は open=true で初めてマウントされ、
-  // handleOpenChange(true) が呼ばれず launchSource が null のままになるのを防ぐ。
-  // autoFocus は子の commit 時に実行されるため、layout phase の useLayoutEffect で
-  // それより前に document.activeElement（起動元）を記録する。この時点ではまだ
-  // autoFocus 子へのフォーカスが移っていないため、外部から開いた常時マウント
-  // Dialog でも起動元が正しく記録される。handleOpenChange で既に保存済み（DialogTrigger
-  // 経由）の場合は上書きしない。ダイアログ内の autoFocus 子要素は previousActiveElement に
-  // 任せ、そちらをフォールバックの復帰先にする。
-  React.useLayoutEffect(() => {
-    if (open && typeof document !== "undefined" && launchSourceRef.current === null) {
-      const active = document.activeElement as HTMLElement | null;
-      // autoFocus されたダイアログ内の要素（input など）は起動元ではなく、
-      // previousActiveElement でフォールバックするため保存しない（#5048743439）。
-      // body/null、またはダイアログ外の要素（起動ボタン等）のみを記録する。
-      if (!active || active === document.body || !active.closest('[role="dialog"], [role="alertdialog"]')) {
-        launchSourceRef.current = active;
-      }
-    }
-  }, [open, launchSourceRef]);
+  // Modal は open=false の間 Dialog をマウントしないため、open=true での初回レンダー
+  // では handleOpenChange(true) が呼ばれず launchSourceRef が null のままになる。
+  // 子の autoFocus は layout effect より先に実行されるため、layout effect での後追い保存では
+  // ダイアログ内の入力欄が読まれてしまい、launchSourceRef が null のまま閉鎖後の復帰先が失われる（#5051957692）。
+  // そこでレンダー中に document.activeElement を読み、autoFocus より前に起動ボタンを記録する。
+  // この時点では「今回開く Dialog」はまだマウントされていないため、親 Dialog 内の起動ボタンも
+  // 「今回開く Dialog 自身」ではない要素として記録され、閉鎖後の復帰先に使われる（#5051957694）。
+  // handleOpenChange で既に保存済み（DialogTrigger 経由）の場合は上書きしない。
+  if (open && typeof document !== "undefined" && launchSourceRef.current === null) {
+    launchSourceRef.current = document.activeElement as HTMLElement | null;
+  }
 
   return (
     <DialogProvider

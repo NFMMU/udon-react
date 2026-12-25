@@ -102,6 +102,35 @@ describe("Modal 経由のフォーカス復帰", () => {
     fireEvent.click(screen.getByText("取消"));
     expect(document.activeElement).toBe(trigger);
   });
+
+  function TestModalDialogWithAutoFocus() {
+    const [open, setOpen] = React.useState(false);
+    return (
+      <>
+        <button type="button" data-testid="trigger" onClick={() => setOpen(true)}>
+          開く
+        </button>
+        <Modal open={open} title="確認" onCancel={() => setOpen(false)}>
+          <input data-testid="auto-focus-input" autoFocus />
+        </Modal>
+      </>
+    );
+  }
+
+  it("autoFocus 子がある Modal を閉じたときもフォーカスが起動ボタンに戻る", () => {
+    render(<TestModalDialogWithAutoFocus />);
+    const trigger = screen.getByTestId("trigger");
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    const input = screen.getByTestId("auto-focus-input");
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.click(screen.getByText("取消"));
+    expect(document.activeElement).toBe(trigger);
+  });
 });
 
 describe("常時マウント Dialog のフォーカス復帰", () => {
