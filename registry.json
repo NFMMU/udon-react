@@ -417,7 +417,7 @@
       "type": "registry:component",
       "title": "Drawer",
       "description": "サイドからスライドインするドロワーコンポーネント。",
-      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens", "nfmmu/udon-react/dialog"],
       "files": [
         {
           "path": "src/components/drawer.tsx",

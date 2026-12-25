@@ -375,6 +375,37 @@ describe("退出中のダイアログを最前面判定から除外", () => {
     );
   }
 
+  // DOM 順で Dialog → Drawer（Drawer がDOM上の最後の候補）の構成。
+  // 退出中の Drawer を最前面判定から除外するフィルターの有無を検証するためのフィクスチャ。
+  function TestDialogBeforeDrawer() {
+    const [dialogOpen, setDialogOpen] = React.useState(false);
+    const [drawerOpen, setDrawerOpen] = React.useState(false);
+    return (
+      <>
+        <button type="button" data-testid="open-dialog" onClick={() => setDialogOpen(true)}>
+          Dialogを開く
+        </button>
+        <button type="button" data-testid="open-drawer" onClick={() => setDrawerOpen(true)}>
+          Drawerを開く
+        </button>
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogContent onClose={() => setDialogOpen(false)}>
+            <input data-testid="dialog-input" />
+            <DialogClose>閉じる</DialogClose>
+          </DialogContent>
+        </Dialog>
+        <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
+          <DrawerContent onClose={() => setDrawerOpen(false)}>
+            <input data-testid="drawer-input" />
+            <button type="button" data-testid="close-drawer" onClick={() => setDrawerOpen(false)}>
+              閉じる
+            </button>
+          </DrawerContent>
+        </Drawer>
+      </>
+    );
+  }
+
   // jsdom では offsetParent が null になるため、フォーカス可能要素として
   // 認識されるようテスト内でモックする。
   let originalOffsetParentDescriptor: PropertyDescriptor | undefined;
@@ -439,5 +470,101 @@ describe("退出中のダイアログを最前面判定から除外", () => {
     fireEvent.keyDown(document, { key: "Tab" });
     expect(document.activeElement).toBe(screen.getByTestId("dialog-input"));
     expect(document.activeElement).not.toBe(screen.getByTestId("drawer-input"));
+  });
+
+  // DOM 順で Dialog → Drawer（Drawer が退出中でDOM上の最後の候補）の構成。
+  // フィルターを削除すると退出中の Drawer が lastDialog とみなされ、
+  // Dialog の Escape/Tab が無視されて回帰が検出できる（CodeRabbit dialog.test.tsx:360）。
+  it("DOM 順で Dialog→Drawer かつ Drawer が退出中でも、Escape は Dialog だけを閉じる", () => {
+    render(<TestDialogBeforeDrawer />);
+
+    fireEvent.click(screen.getByTestId("open-drawer"));
+    expect(screen.getByTestId("drawer-input")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("close-drawer"));
+    expect(screen.getByTestId("drawer-input")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId("open-dialog"));
+    expect(screen.getByTestId("dialog-input")).toBeInTheDocument();
+
+    document.body.tabIndex = -1;
+    document.body.focus();
+    expect(document.activeElement).toBe(document.body);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByTestId("dialog-input")).not.toBeInTheDocument();
+    expect(screen.getByTestId("drawer-input")).toBeInTheDocument();
+  });
+
+  it("DOM 順で Dialog→Drawer かつ Drawer が退出中でも、Tab は Dialog に留まる", () => {
+    render(<TestDialogBeforeDrawer />);
+
+    fireEvent.click(screen.getByTestId("open-drawer"));
+    fireEvent.click(screen.getByTestId("close-drawer"));
+    fireEvent.click(screen.getByTestId("open-dialog"));
+
+    document.body.tabIndex = -1;
+    document.body.focus();
+    expect(document.activeElement).toBe(document.body);
+
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(screen.getByTestId("dialog-input"));
+    expect(document.activeElement).not.toBe(screen.getByTestId("drawer-input"));
+  });
+});
+
+describe("拒否された開く要求の起動元", () => {
+  function TestRejectedLaunchSource() {
+    const [open, setOpen] = React.useState(false);
+    // 拒否フラグは ref で管理し、イベントハンドラ内で同期的に判定できるようにする（React の状態更新は非同期のため）。
+    const rejectTRef = React.useRef(false);
+    const handleOpenChange = (next: boolean) => {
+      // T からの open=true は親が反映しない（拒否される）
+      if (next && rejectTRef.current) return;
+      setOpen(next);
+    };
+    return (
+      <>
+        <button type="button" data-testid="open-t" onClick={() => {
+          rejectTRef.current = true;
+          handleOpenChange(true);
+        }}>
+          Tを開く（拒否）
+        </button>
+        <button type="button" data-testid="open-b" onClick={() => {
+          rejectTRef.current = false;
+          handleOpenChange(true);
+        }}>
+          Bを開く
+        </button>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
+          <DialogContent onClose={() => setOpen(false)}>
+            <input data-testid="dialog-input" />
+            <DialogClose>閉じる</DialogClose>
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+  }
+
+  it("拒否後の再オープンで、古い起動元ではなく新しいトリガーにフォーカスが戻る", () => {
+    render(<TestRejectedLaunchSource />);
+
+    // T からの open=true は拒否され、ダイアログは開かない。
+    // 明示的に focus() して launchSource に open-t が記録された状態を作る。
+    const openT = screen.getByTestId("open-t");
+    openT.focus();
+    fireEvent.click(openT);
+    expect(screen.queryByTestId("dialog-input")).not.toBeInTheDocument();
+
+    // B から開く。jsdom ではクリックだけではフォーカスが移らないため、
+    // useInsertionEffect で document.activeElement を正しく読むために明示的に focus() する。
+    const openB = screen.getByTestId("open-b");
+    openB.focus();
+    fireEvent.click(openB);
+    expect(screen.getByTestId("dialog-input")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("閉じる"));
+    expect(document.activeElement).toBe(screen.getByTestId("open-b"));
   });
 });

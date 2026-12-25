@@ -152,5 +152,17 @@ describe("snapValue の浮動小数点許容誤差と上限候補（回帰テス
     expect(Number.isFinite(result)).toBe(true);
     expect(result).toBeGreaterThanOrEqual(-1.7e308);
     expect(result).toBeLessThanOrEqual(1.7e308);
+    // hi 候補を評価せずに即時終了すると 1.6999999999999993e308 になり、
+    // 有効な上限候補 1.7e308 を捨ててしまう（#5052989724）。
+    expect(result).toBe(1.7e308);
+  });
+
+  // 大きな商（≈1e12）でも、小数の格子点を厳密に維持すること（#5052989719）。
+  // k * 0.1 は 0.1 の倍数なので、snapValue(k * 0.1, 0, k, 0.1) は k * 0.1 をそのまま返す。
+  // 商は 100000000003.9999… となり、相対許容誤差で丸められるケースを検証する。
+  it("大きな商でも小数の格子点を維持する", () => {
+    const k = 100000000004;
+    const raw = k * 0.1;
+    expect(snapValue(raw, 0, k, 0.1)).toBe(raw);
   });
 });

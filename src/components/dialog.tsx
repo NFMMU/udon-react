@@ -149,6 +149,9 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
   // onOpenChange(true) はダイアログがマウント・autoFocus 実行より前に呼ばれるため、
   // ここで document.activeElement を保存すれば autoFocus の影響を受けない。
   const launchSourceRef = React.useRef<HTMLElement | null>(null);
+  // open=false→true への遷移を検知し、拒否された開く要求の launchSource が
+  // 次回のフォーカス復帰先に持ち越されないようリセットするための反復用 ref（CodeRabbit dialog.tsx:197 スレッド）。
+  const prevOpenRef = React.useRef(false);
   // DialogContent がアンマウントしても閉鎖中のフォーカス移動を追跡し、
   // 再オープン時の復帰先に使う（Modal パスなどで DialogContent が
   // 開いたままアンマウントされる場合に launchSource が古い値を保持しないよう）。
@@ -194,9 +197,17 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
   // handleOpenChange で既に保存済み（DialogTrigger 経由）の場合は上書きしない。
   // レンダー中の ref 代入は避ける（React Doctor: no-ref-current-in-render）。
   React.useInsertionEffect(() => {
-    if (open && typeof document !== "undefined" && launchSourceRef.current === null) {
-      launchSourceRef.current = document.activeElement as HTMLElement | null;
+    if (open && typeof document !== "undefined") {
+      // open=false→true 遷移時に前回の（拒否された）起動元をクリアし、
+      // 拒否済みの launchSource が次回のフォーカス復帰先に持ち越されないようにする（CodeRabbit dialog.tsx:197 スレッド）。
+      if (!prevOpenRef.current) {
+        launchSourceRef.current = null;
+      }
+      if (launchSourceRef.current === null) {
+        launchSourceRef.current = document.activeElement as HTMLElement | null;
+      }
     }
+    prevOpenRef.current = open;
   }, [open, launchSourceRef]);
 
   return (
