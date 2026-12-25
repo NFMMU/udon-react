@@ -177,11 +177,20 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
   // Modal は open=false の間 null を返すため Dialog は open=true で初めてマウントされ、
   // handleOpenChange(true) が呼ばれず launchSource が null のままになるのを防ぐ。
   // autoFocus は子の commit 時に実行されるため、layout phase の useLayoutEffect で
-  // それより前に document.activeElement（起動元）を記録する。
-  // handleOpenChange で既に保存済み（DialogTrigger 経由）の場合は上書きしない。
+  // それより前に document.activeElement（起動元）を記録する。この時点ではまだ
+  // autoFocus 子へのフォーカスが移っていないため、外部から開いた常時マウント
+  // Dialog でも起動元が正しく記録される。handleOpenChange で既に保存済み（DialogTrigger
+  // 経由）の場合は上書きしない。ダイアログ内の autoFocus 子要素は previousActiveElement に
+  // 任せ、そちらをフォールバックの復帰先にする。
   React.useLayoutEffect(() => {
     if (open && typeof document !== "undefined" && launchSourceRef.current === null) {
-      launchSourceRef.current = document.activeElement as HTMLElement | null;
+      const active = document.activeElement as HTMLElement | null;
+      // autoFocus されたダイアログ内の要素（input など）は起動元ではなく、
+      // previousActiveElement でフォールバックするため保存しない（#5048743439）。
+      // body/null、またはダイアログ外の要素（起動ボタン等）のみを記録する。
+      if (!active || active === document.body || !active.closest('[role="dialog"], [role="alertdialog"]')) {
+        launchSourceRef.current = active;
+      }
     }
   }, [open, launchSourceRef]);
 

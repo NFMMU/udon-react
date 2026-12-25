@@ -104,6 +104,40 @@ describe("Modal 経由のフォーカス復帰", () => {
   });
 });
 
+describe("常時マウント Dialog のフォーカス復帰", () => {
+  function TestExternalDialog() {
+    const [open, setOpen] = React.useState(false);
+    return (
+      <>
+        <button type="button" data-testid="trigger" onClick={() => setOpen(true)}>
+          開く
+        </button>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent onClose={() => setOpen(false)}>
+            <input data-testid="auto-focus-input" autoFocus />
+            <DialogClose>閉じる</DialogClose>
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+  }
+
+  it("autoFocus 子がある常時マウント Dialog でも閉じたら起動ボタンに戻る", () => {
+    render(<TestExternalDialog />);
+    const trigger = screen.getByTestId("trigger");
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    const input = screen.getByTestId("auto-focus-input");
+    expect(document.activeElement).toBe(input);
+
+    fireEvent.click(screen.getByText("閉じる"));
+    expect(document.activeElement).toBe(trigger);
+  });
+});
+
 describe("入れ子ダイアログ", () => {
   function TestNestedDialog() {
     const [parentOpen, setParentOpen] = React.useState(false);

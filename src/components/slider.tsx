@@ -87,10 +87,13 @@ export const snapValue = (
     let hi = steps;
     while (lo < hi) {
       const mid = lo + Math.ceil((hi - lo) / 2);
-      // 浮動小数点丸めで mid === lo（min/safeStep + mid が lo と同じ値に丸まり、
-      // 境界がこれ以上進めない）なら探索を終了する。mid > lo の時は lo が
-      // 必ず mid 以上に進むため、無限ループにならない。
-      if (mid === lo) break;
+      // 浮動小数点丸めで境界がこれ以上進めない場合に探索を終了する。
+      // mid === lo は下限が停止。mid === hi かつ mid - 1 === hi は、ulP より
+      // 小さい差（mid - 1）が hi に丸まり hi = mid - 1 が無効になる上限停止。
+      // いずれも境界が変わらず lo < hi が真のままになるため break し、
+      // その時点の有効な格子点 lo を返す（mid === hi 単独では break しない：
+      // hi = mid - 1 で正しく減る通常ケースを維持するため）。
+      if (mid === lo || (mid === hi && mid - 1 === hi)) break;
       const candidate = (min / safeStep + mid) * safeStep;
       if (Number.isFinite(candidate) && candidate <= max) {
         lo = mid;

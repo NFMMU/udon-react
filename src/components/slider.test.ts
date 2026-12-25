@@ -109,4 +109,13 @@ describe("snapValue", () => {
     expect(result).toBeGreaterThanOrEqual(-1.7e308);
     expect(result).toBeLessThanOrEqual(1.7e308);
   });
+
+  // 修正前: lo=19999999999999996、hi=20000000000000000、mid=hi となり、
+  // mid - 1 === hi で上限が更新されず mid === lo も偽のため無限ループになる。
+  it("min=-1.7e308, max=1.7e308, step=1.7e292 で上限境界停止でも終了して有限な格子点を返す", () => {
+    const result = snapValue(1.7e308, -1.7e308, 1.7e308, 1.7e292);
+    expect(Number.isFinite(result)).toBe(true);
+    expect(result).toBeGreaterThanOrEqual(-1.7e308);
+    expect(result).toBeLessThanOrEqual(1.7e308);
+  });
 });
