@@ -663,4 +663,59 @@ describe("直接オープン時のフォーカス復帰", () => {
     // body ではなく trigger-b にフォーカスが戻る。
     expect(document.activeElement).toBe(triggerB);
   });
+
+  function TestRejectedDirectOpen() {
+    const [open, setOpen] = React.useState(false);
+    // 拒否フラグは ref で管理し、イベントハンドラ内で同期的に判定できるようにする。
+    const rejectTRef = React.useRef(false);
+    const handleOpenChange = (next: boolean) => {
+      if (next && rejectTRef.current) return;
+      setOpen(next);
+    };
+    return (
+      <>
+        <button type="button" data-testid="trigger-t" onClick={() => {
+          rejectTRef.current = true;
+          // Dialog の内部ハンドラ（handleOpenChange）を通す。拒否される。
+          handleOpenChange(true);
+        }}>
+          Tを開く（拒否）
+        </button>
+        <button type="button" data-testid="trigger-b" onClick={() => {
+          rejectTRef.current = false;
+          // B は親から直接 open=true（Dialog の内部ハンドラを通さない）。
+          setOpen(true);
+        }}>
+          Bを開く（直接）
+        </button>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
+          <DialogContent onClose={() => setOpen(false)}>
+            <input data-testid="dialog-input" />
+            <DialogClose>閉じる</DialogClose>
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+  }
+
+  it("拒否後の直接オープンで、拒否元ではなく新しいトリガーにフォーカスが戻る", () => {
+    render(<TestRejectedDirectOpen />);
+
+    // T からの open=true は Dialog のハンドラで拒否され、ダイアログは開かない。
+    // launchSourceRef には open-t が記録される。
+    const triggerT = screen.getByTestId("trigger-t");
+    triggerT.focus();
+    fireEvent.click(triggerT);
+    expect(screen.queryByTestId("dialog-input")).not.toBeInTheDocument();
+
+    // B にフォーカスして親が直接 open=true。
+    const triggerB = screen.getByTestId("trigger-b");
+    triggerB.focus();
+    fireEvent.click(triggerB);
+    expect(screen.getByTestId("dialog-input")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("閉じる"));
+    // 拒否元の trigger-t ではなく、新しいトリガー trigger-b にフォーカスが戻る。
+    expect(document.activeElement).toBe(triggerB);
+  });
 });

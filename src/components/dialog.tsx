@@ -206,6 +206,8 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
       const active = document.activeElement as HTMLElement | null;
       // handleOpenChange で保存済みの起動元（DialogTrigger 経由）を尊重し、
       // 今回の要求で保存した起動元は消去しない（CodeRabbit dialog.tsx:204 スレッド）。
+      // 拒否済みの起動元は open=false 時に launchSourceRef が null にクリア済みなので、
+      // ここで新しい document.activeElement が記録される。
       // body や null は復帰先として不適切なので保存せず、
       // launchSourceRef が null のままなら DialogContent 側の previousActiveElement
       // （フォールバック）が復帰先として使われる（CodeRabbit dialog.tsx:204 スレッド）。
@@ -343,7 +345,12 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
     // 開いた時点での復帰先とダイアログ要素をクリーンアップまで保持。
     // Dialog で保存した launchSource（ダイアログを開く直前のフォーカス要素）を優先し、
     // フォールバックとして open=false の間に focusin で追跡した previousActiveElement を使う。
-    const restoreTarget = launchSource.current ?? previousActiveElement.current;
+    // DOM から削除済みの要素（isConnected === false）は復帰先として不適切。
+    // 接続済みの有効な起動元がない場合は、フォーカス復帰をスキップする（既存欠陥：body に残る）。
+    const restoreTarget =
+      launchSource.current ?? previousActiveElement.current;
+    const validRestoreTarget =
+      restoreTarget && restoreTarget.isConnected ? restoreTarget : null;
     const dialogElement = ref.current;
 
     // autoFocus 要素がすでにフォーカス済みなら移動させない
@@ -364,11 +371,10 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
       // 実際の閉鎖時は document.activeElement が body または null になるため復帰する。
       // 別のダイアログ内にフォーカスがある場合は移動させない。
       if (
-        restoreTarget &&
-        restoreTarget.isConnected &&
+        validRestoreTarget &&
         (!active || active === document.body)
       ) {
-        restoreTarget.focus();
+        validRestoreTarget.focus();
       }
     };
   }, [open]);
