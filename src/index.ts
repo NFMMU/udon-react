@@ -8,7 +8,7 @@ export { DropdownSelector, MultiSelect } from "./components/select";
 export { TagItem, Card, ListItem, Avatar, Breadcrumb, Tooltip, TextEllipsis, Carousel } from "./components/display";
 export { Snackbar, Toast, Modal, LoadingSpinner } from "./components/feedback";
 export { Pagination } from "./components/nav";
-export { Icon, iconPaths } from "./components/icon";
+export { Icon } from "./components/icon";
 export { Badge } from "./components/badge";
 export { Alert } from "./components/alert";
 export { Separator } from "./components/separator";
@@ -31,7 +31,6 @@ export { NativeSelect } from "./components/native-select";
 export { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "./components/dialog";
 export { AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "./components/alert-dialog";
 export { Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter, DrawerClose } from "./components/drawer";
-export { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter, SheetClose } from "./components/sheet";
 export { Popover, PopoverTrigger, PopoverContent } from "./components/popover";
 export { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel, DropdownMenuCheckboxItem, DropdownMenuRadioItem } from "./components/dropdown-menu";
 export { ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuLabel } from "./components/context-menu";
@@ -120,16 +119,6 @@ export type {
   DrawerFooterProps,
   DrawerCloseProps,
 } from "./components/drawer";
-export type {
-  SheetProps,
-  SheetTriggerProps,
-  SheetContentProps,
-  SheetHeaderProps,
-  SheetTitleProps,
-  SheetDescriptionProps,
-  SheetFooterProps,
-  SheetCloseProps,
-} from "./components/sheet";
 export type { PopoverProps, PopoverTriggerProps, PopoverContentProps } from "./components/popover";
 export type {
   DropdownMenuProps,

@@ -1,6 +1,12 @@
 import * as React from "react";
 import { cn } from "../lib/cn";
 
+/**
+ * shadcn/ui のプリミティブなテーブル部品。
+ * TableCaption / TableHeader / TableBody / TableRow / TableHead / TableCell を
+ * 組み合わせて自由に構成する。データ行のレンダリングは呼び出し側で行う。
+ * 行単位の選択や空データ表示が必要な場合は DataTable を使う。
+ */
 export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {}
 
 export function Table({ className, ...props }: TableProps) {
@@ -41,7 +47,10 @@ export interface TableBodyProps extends React.HTMLAttributes<HTMLTableSectionEle
 export function TableBody({ className, ...props }: TableBodyProps) {
   return (
     <tbody
-      className={cn("[&_tr]:last:border-b-0", className)}
+      className={cn(
+        "[&_tr]:last:border-b-0 [&_tr:last-child>td]:border-b-0 [&_tr:last-child>th]:border-b-0",
+        className,
+      )}
       {...props}
     />
   );
@@ -52,7 +61,10 @@ export interface TableFooterProps extends React.HTMLAttributes<HTMLTableSectionE
 export function TableFooter({ className, ...props }: TableFooterProps) {
   return (
     <tfoot
-      className={cn("[&_tr]:border-b-0", className)}
+      className={cn(
+        "[&_tr]:border-b-0 [&_tr>td]:border-b-0 [&_tr>th]:border-b-0",
+        className,
+      )}
       {...props}
     />
   );
@@ -78,7 +90,7 @@ export function TableHead({ className, ...props }: TableHeadProps) {
   return (
     <th
       className={cn(
-        "h-4 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0",
+        "h-4 px-4 text-left align-middle font-medium text-muted-foreground border-b border-border/50 [&:has([role=checkbox])]:pr-0",
         className,
       )}
       {...props}
@@ -91,7 +103,7 @@ export interface TableCellProps extends React.HTMLAttributes<HTMLTableCellElemen
 export function TableCell({ className, ...props }: TableCellProps) {
   return (
     <td
-      className={cn("p-4 align-middle [&:has([role=checkbox])]:pr-0", className)}
+      className={cn("p-4 align-middle border-b border-border/50 [&:has([role=checkbox])]:pr-0", className)}
       {...props}
     />
   );

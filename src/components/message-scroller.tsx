@@ -33,7 +33,7 @@ export function MessageScroller({
   return (
     <div
       ref={containerRef}
-      className={cn("flex flex-col h-full overflow-y-auto p-4", className)}
+      className={cn("flex flex-col h-full overflow-y-auto p-4 border-2 border-border/50 rounded-lg", className)}
       {...props}
     >
       {children}

@@ -200,13 +200,36 @@ export interface TooltipProps {
 
 export function Tooltip({ label, children }: TooltipProps) {
   const id = React.useId();
+  const [suppressed, setSuppressed] = React.useState(false);
+
+  // フォーカス中に Escape を押すと非表示にし、次のフォーカス時には再表示できるようにする
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") {
+      setSuppressed(true);
+    }
+  };
+
   return (
-    <span className="relative inline-flex group">
-      <span aria-describedby={id}>{children}</span>
+    <span
+      className="relative inline-flex group"
+      onKeyDown={handleKeyDown}
+      onMouseEnter={() => setSuppressed(false)}
+    >
+      <span
+        aria-describedby={id}
+        onFocus={() => setSuppressed(false)}
+        onBlur={() => setSuppressed(false)}
+      >
+        {children}
+      </span>
       <span
         role="tooltip"
         id={id}
-        className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2 z-50 hidden whitespace-nowrap rounded-md border border-input bg-popover text-popover-foreground px-3 py-1.5 text-sm opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+        className={cn(
+          "absolute z-50 bottom-full left-1/2 -translate-x-1/2 invisible whitespace-nowrap rounded-md border border-input bg-popover text-popover-foreground px-3 py-1.5 text-sm opacity-0 transition-opacity duration-100",
+          !suppressed &&
+            "group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 hover:visible hover:opacity-100",
+        )}
       >
         {label}
       </span>

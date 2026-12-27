@@ -1,5 +1,6 @@
 import * as React from "react";
 import { cn } from "../lib/cn";
+import { Icon } from "./icon";
 
 export interface TraceFrame {
   function: string;
@@ -23,11 +24,7 @@ export function Trace({ className, error, frames, collapsible = true }: TracePro
   return (
     <div className={cn("rounded-lg border border-destructive bg-destructive/5 p-4 text-sm", className)}>
       <div className="flex items-start gap-2 mb-2">
-        <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-destructive" fill="none" stroke="currentColor" strokeWidth="2">
-          <circle cx="12" cy="12" r="10" />
-          <line x1="12" y1="8" x2="12" y2="12" />
-          <line x1="12" y1="16" x2="12.01" y2="16" />
-        </svg>
+        <Icon name="警告" className="h-5 w-5 shrink-0 text-destructive" />
         <div className="font-medium text-destructive">{message}</div>
       </div>
       {collapsible ? (

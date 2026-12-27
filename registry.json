@@ -114,7 +114,7 @@
       "type": "registry:component",
       "title": "Feedback",
       "description": "フィードバック系コンポーネント（Snackbar / Toast / Modal / LoadingSpinner）をまとめたファイル。",
-      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens", "nfmmu/udon-react/dialog"],
       "files": [
         {
           "path": "src/components/feedback.tsx",
@@ -179,6 +179,8 @@
       "type": "registry:component",
       "title": "Icon",
       "description": "24px グリッドの SVG アイコンコンポーネント。Penpot のアイコンと同形。",
+      "dependencies": ["@fortawesome/react-fontawesome", "@fortawesome/free-solid-svg-icons"],
+      "registryDependencies": ["nfmmu/udon-react/cn"],
       "files": [
         {
           "path": "src/components/icon.tsx",
@@ -415,23 +417,10 @@
       "type": "registry:component",
       "title": "Drawer",
       "description": "サイドからスライドインするドロワーコンポーネント。",
-      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens", "nfmmu/udon-react/dialog"],
       "files": [
         {
           "path": "src/components/drawer.tsx",
-          "type": "registry:component"
-        }
-      ]
-    },
-    {
-      "name": "sheet",
-      "type": "registry:component",
-      "title": "Sheet",
-      "description": "下部からスライドインするシートコンポーネント。",
-      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
-      "files": [
-        {
-          "path": "src/components/sheet.tsx",
           "type": "registry:component"
         }
       ]
@@ -792,7 +781,7 @@
       "type": "registry:component",
       "title": "Trace",
       "description": "スタックトレース表示コンポーネント。",
-      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens"],
+      "registryDependencies": ["nfmmu/udon-react/cn", "nfmmu/udon-react/tokens", "nfmmu/udon-react/icon"],
       "files": [
         {
           "path": "src/components/trace.tsx",

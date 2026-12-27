@@ -3,6 +3,11 @@
 import * as React from "react";
 import { cn } from "../lib/cn";
 
+/**
+ * columns / data を渡すだけでレンダリングされるデータテーブル。
+ * 行選択 (selectable) と空データ表示を内蔵する。列の配置や見出し文言は
+ * 呼び出し側で指定する。静的なセル構成が必要な場合は Table 部品を直接使う。
+ */
 export interface DataTableProps<T extends Record<string, unknown>> extends React.HTMLAttributes<HTMLDivElement> {
   columns: { key: keyof T; header: string }[];
   data: T[];
@@ -28,7 +33,7 @@ export function DataTable<T extends Record<string, unknown>>({
         <thead>
           <tr className="border-b">
             {selectable ? (
-              <th className="h-12 px-4 text-left text-xs font-medium text-muted-foreground">
+              <th className="h-12 px-4 text-left align-middle text-xs font-medium text-muted-foreground border-b border-border/50">
                 <input
                   type="checkbox"
                   className="h-4 w-4 shrink-0 rounded border-input bg-background text-primary ring-offset-background"
@@ -40,14 +45,14 @@ export function DataTable<T extends Record<string, unknown>>({
             {columns.map((col) => (
               <th
                 key={String(col.key)}
-                className="h-12 px-4 text-left align-middle text-xs font-medium text-muted-foreground"
+                className="h-12 px-4 text-left align-middle text-xs font-medium text-muted-foreground border-b border-border/50"
               >
                 {col.header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="[&_tr]:last:border-b-0">
+        <tbody className="[&_tr]:last:border-b-0 [&_tr:last-child>td]:border-b-0">
           {data.map((row, rowIndex) => {
             const rowId = row[columns[0].key] as keyof T;
             const isSelected = selectedId === rowId;
@@ -66,7 +71,7 @@ export function DataTable<T extends Record<string, unknown>>({
                 )}
               >
                 {selectable ? (
-                  <td className="p-4 align-middle">
+                  <td className="p-4 align-middle border-b border-border/50">
                     <input
                       type="checkbox"
                       className="h-4 w-4 shrink-0 rounded border-input bg-background text-primary ring-offset-background"
@@ -82,7 +87,7 @@ export function DataTable<T extends Record<string, unknown>>({
                 {columns.map((col) => (
                   <td
                     key={String(col.key)}
-                    className="p-4 align-middle"
+                    className="p-4 align-middle border-b border-border/50"
                   >
                     {String(row[col.key])}
                   </td>
