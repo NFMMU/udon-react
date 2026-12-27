@@ -576,10 +576,58 @@ describe("拒否された開く要求の起動元", () => {
 });
 
 describe("承認された開く要求のフォーカス復帰", () => {
-  function TestApprovedWithFocusMove() {
+  // Dialog の内部ハンドラ（handleOpenChange）内でフォーカスを移動するケース。
+  // 承認時に親がフォーカスを移動先に移しても、元の起動トリガー（launchSource）が保持されることを検証する。
+  function TestApprovedWithFocusMoveInHandler() {
     const [open, setOpen] = React.useState(false);
-    // Dialog の内部ハンドラを通す（DialogTrigger 経由）。承認時に親がフォーカスを
-    // 移動先に移しても、元の起動トリガー（launchSource）が保持されることを検証する。
+    const focusTargetRef = React.useRef<HTMLButtonElement>(null);
+    const handleOpenChange = (next: boolean) => {
+      if (next) {
+        focusTargetRef.current?.focus();
+      }
+      setOpen(next);
+    };
+    return (
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogTrigger data-testid="trigger-a">Aを開く</DialogTrigger>
+        <DialogTrigger data-testid="trigger-b">Bを開く（フォーカス移動あり）</DialogTrigger>
+        <button type="button" data-testid="focus-target" ref={focusTargetRef}>
+          フォーカス移動先
+        </button>
+        <DialogContent onClose={() => setOpen(false)}>
+          <input data-testid="dialog-input" />
+          <DialogClose>閉じる</DialogClose>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  it("承認時にハンドラ内でフォーカスを移しても、元のトリガーにフォーカスが戻る", () => {
+    render(<TestApprovedWithFocusMoveInHandler />);
+
+    // A をクリックして承認される（Dialog の内部ハンドラを通る）。
+    const triggerA = screen.getByTestId("trigger-a");
+    triggerA.focus();
+    fireEvent.click(triggerA);
+    expect(screen.getByTestId("dialog-input")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("閉じる"));
+    expect(document.activeElement).toBe(screen.getByTestId("trigger-a"));
+
+    // B をクリックして承認される。ハンドラ内でフォーカスを移動先に移す。
+    const triggerB = screen.getByTestId("trigger-b");
+    triggerB.focus();
+    fireEvent.click(triggerB);
+    expect(screen.getByTestId("dialog-input")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("閉じる"));
+    // ハンドラ内でフォーカスを移動しても、元のトリガー trigger-b にフォーカスが戻る。
+    expect(document.activeElement).toBe(screen.getByTestId("trigger-b"));
+  });
+
+  // ダイアログが開いた後に親がフォーカスを移動するケース。
+  function TestApprovedWithFocusMoveAfterOpen() {
+    const [open, setOpen] = React.useState(false);
     const handleOpenChange = (next: boolean) => {
       setOpen(next);
     };
@@ -598,8 +646,8 @@ describe("承認された開く要求のフォーカス復帰", () => {
     );
   }
 
-  it("承認時に親がフォーカスを移した場合でも、元のトリガーにフォーカスが戻る", () => {
-    render(<TestApprovedWithFocusMove />);
+  it("承認後に親がフォーカスを移した場合でも、元のトリガーにフォーカスが戻る", () => {
+    render(<TestApprovedWithFocusMoveAfterOpen />);
 
     // A をクリックして承認される（Dialog の内部ハンドラを通る）。
     const triggerA = screen.getByTestId("trigger-a");

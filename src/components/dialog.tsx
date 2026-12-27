@@ -159,6 +159,9 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
 
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
+      if (nextOpen && typeof document !== "undefined") {
+        launchSourceRef.current = document.activeElement as HTMLElement | null;
+      }
       onOpenChange?.(nextOpen);
     },
     [onOpenChange],
@@ -190,6 +193,21 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
     return () => document.removeEventListener("focusin", handleFocus);
   }, [open]);
 
+  // open=false 時のクリック（キャプチャフェーズ）で launchSourceRef をクリアする。
+  // 拒否された開く要求で launchSourceRef に残った起動元が、次のクリックによる直接
+  // オープンに持ち越されないよう無効化する（CodeRabbit dialog.tsx:204 スレッド）。
+  // キャプチャフェーズなので React の合成イベント（handleOpenChange）より先に発火し、
+  // handleOpenChange を経由しないクリック（親による setOpen(true) など）でもクリアされる。
+  // クリック後に handleOpenChange が launchSource を再設定すれば、そちらが優先される。
+  React.useEffect(() => {
+    if (open) return;
+    const handleClick = () => {
+      launchSourceRef.current = null;
+    };
+    document.addEventListener("click", handleClick, { capture: true });
+    return () => document.removeEventListener("click", handleClick, { capture: true });
+  }, [open]);
+
   // Modal は open=false の間 Dialog をマウントしないため、open=true での初回レンダー
   // では handleOpenChange(true) が呼ばれず launchSourceRef が null のままになる。
   // そこで挿入エフェクト（DOM 挿入直前、autoFocus / focus() より前）で
@@ -200,18 +218,19 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
   // レンダー中の ref 代入は避ける（React Doctor: no-ref-current-in-render）。
   React.useInsertionEffect(() => {
     if (open && typeof document !== "undefined") {
-      // open=false→true への新規遷移時は launchSourceRef をリセットし、
-      // 拒否された開く要求で残った起動元が次の直接 open に持ち越されないよう
-      // 新しい起動元を記録する（CodeRabbit dialog.tsx:204 スレッド）。
-      if (!prevOpenRef.current) {
-        launchSourceRef.current = null;
-      }
-      const active = document.activeElement as HTMLElement | null;
-      // body や null は復帰先として不適切なので保存せず、
-      // launchSourceRef が null のままなら DialogContent 側の previousActiveElement
-      // （フォールバック）が復帰先として使われる（CodeRabbit dialog.tsx:204 スレッド）。
-      if (launchSourceRef.current === null && active && active !== document.body) {
-        launchSourceRef.current = active;
+      // open=false→true への新規遷移時で launchSourceRef が未設定の場合（handleOpenChange を
+      // 経由しない直接の open=true など）にのみ、document.activeElement を起動元として記録する。
+      // DialogTrigger 経由で handleOpenChange が launchSourceRef を既に保存済みの場合は上書きしない。
+      // 拒否された開く要求で残った起動元が次のオープンに持ち越されないよう、
+      // launchSourceRef が null のままの場合のみ新しい起動元を記録する（CodeRabbit dialog.tsx:204 スレッド）。
+      if (!prevOpenRef.current && launchSourceRef.current === null) {
+        const active = document.activeElement as HTMLElement | null;
+        // body や null は復帰先として不適切なので保存せず、
+        // launchSourceRef が null のままなら DialogContent 側の previousActiveElement
+        // （フォールバック）が復帰先として使われる（CodeRabbit dialog.tsx:204 スレッド）。
+        if (active && active !== document.body) {
+          launchSourceRef.current = active;
+        }
       }
     }
     prevOpenRef.current = open;
@@ -220,13 +239,13 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
   // open=false の間は起動元を null にする。拒否された開く要求で
   // launchSourceRef に残った起動元が、親による直接の open=true で次のオープンに
   // 持ち越されないようクリアする（CodeRabbit dialog.tsx:204 スレッド）。
-  // 依存関係を空にして毎レンダー実行し、open が false のまま変化しない
+  // 依存配列を省略して毎レンダー実行し、open が false のまま変化しない
   // 拒否後の状態でも確実にクリアする。
   React.useEffect(() => {
     if (!open) {
       launchSourceRef.current = null;
     }
-  }, [open]);
+  });
 
   return (
     <DialogProvider
@@ -364,14 +383,14 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
       // Modal が DialogContent をアンマウントする閉鎖時もクリーンアップが走り、
       // document.activeElement は body になるため復帰が行われる。
       const active = document.activeElement;
-      // StrictMode の effect 再実行では document.activeElement はダイアログ要素のままなので、
-      // ここで復帰しない（ダイアログ要素へのフォーカスは setup の再実行で十分）。
-      // 実際の閉鎖時は document.activeElement が body または null になるため復帰する。
-      // 別のダイアログ内にフォーカスがある場合は移動させない。
-      if (
-        validRestoreTarget &&
-        active !== dialogElement
-      ) {
+      // StrictMode の effect 再実行では open === true のままなので上の if (open) return で
+      // 除外済み。ここでは実際の閉鎖時のみ到達する。document.activeElement はダイアログ
+      // 要素（アンマウント直前）または body になっているので、いずれも復帰を実行する。
+      // 別の開いたダイアログ内にフォーカスがある場合は、そのダイアログの操作を妨げないよう復帰しない。
+      const focusInOtherDialog = Array.from(openDialogRegistry).some(
+        (d) => d !== dialogElement && d.contains(active),
+      );
+      if (validRestoreTarget && !focusInOtherDialog) {
         validRestoreTarget.focus();
       }
     };
@@ -399,6 +418,7 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
         (el) =>
           !el.hasAttribute("disabled") &&
           !el.matches(":disabled") &&
+          !el.matches('[tabindex="-1"]') &&
           el.offsetParent !== null,
       );
 
