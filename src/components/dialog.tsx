@@ -160,7 +160,13 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
       if (nextOpen && typeof document !== "undefined") {
-        launchSourceRef.current = document.activeElement as HTMLElement | null;
+        const active = document.activeElement as HTMLElement | null;
+        // body や null は復帰先として不適切なので保存せず、
+        // launchSourceRef が null のままなら DialogContent 側の previousActiveElement
+        // （フォールバック）が復帰先として使われる。
+        if (active && active !== document.body) {
+          launchSourceRef.current = active;
+        }
       }
       onOpenChange?.(nextOpen);
     },
@@ -377,15 +383,14 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
 
     return () => {
       unlock();
-      // 実際に close した時だけフォーカスを復帰する。
-      // StrictMode の effect 再実行ではクリーンアップ直後に setup が再実行され
-      // ダイアログ要素にフォーカスが戻るため、ここで復帰しても問題にならない。
-      // Modal が DialogContent をアンマウントする閉鎖時もクリーンアップが走り、
-      // document.activeElement は body になるため復帰が行われる。
       const active = document.activeElement;
-      // StrictMode の effect 再実行では open === true のままなので上の if (open) return で
-      // 除外済み。ここでは実際の閉鎖時のみ到達する。document.activeElement はダイアログ
-      // 要素（アンマウント直前）または body になっているので、いずれも復帰を実行する。
+      // StrictMode の effect 再実行では setup で dialogElement にフォーカスが戻るため、
+      // activeElement がダイアログ要素そのものなら復帰をスキップする（autoFocus 入力欄の
+      // フォーカスが奪われるのを防ぐ）。
+      // 実際の閉鎖時は document.activeElement が body または null になるため復帰する。
+      // Modal が open === true のまま DialogContent をアンマウントする経路でも、
+      // フォーカスされた要素が削除されて document.activeElement が body になるため復帰が行われる。
+      if (active === dialogElement) return;
       // 別の開いたダイアログ内にフォーカスがある場合は、そのダイアログの操作を妨げないよう復帰しない。
       const focusInOtherDialog = Array.from(openDialogRegistry).some(
         (d) => d !== dialogElement && d.contains(active),
