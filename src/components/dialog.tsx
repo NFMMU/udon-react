@@ -159,9 +159,6 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
 
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
-      if (nextOpen && typeof document !== "undefined") {
-        launchSourceRef.current = document.activeElement as HTMLElement | null;
-      }
       onOpenChange?.(nextOpen);
     },
     [onOpenChange],
@@ -203,11 +200,13 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
   // レンダー中の ref 代入は避ける（React Doctor: no-ref-current-in-render）。
   React.useInsertionEffect(() => {
     if (open && typeof document !== "undefined") {
+      // open=false→true への新規遷移時は launchSourceRef をリセットし、
+      // 拒否された開く要求で残った起動元が次の直接 open に持ち越されないよう
+      // 新しい起動元を記録する（CodeRabbit dialog.tsx:204 スレッド）。
+      if (!prevOpenRef.current) {
+        launchSourceRef.current = null;
+      }
       const active = document.activeElement as HTMLElement | null;
-      // handleOpenChange で保存済みの起動元（DialogTrigger 経由）を尊重し、
-      // 今回の要求で保存した起動元は消去しない（CodeRabbit dialog.tsx:204 スレッド）。
-      // 拒否済みの起動元は open=false 時に launchSourceRef が null にクリア済みなので、
-      // ここで新しい document.activeElement が記録される。
       // body や null は復帰先として不適切なので保存せず、
       // launchSourceRef が null のままなら DialogContent 側の previousActiveElement
       // （フォールバック）が復帰先として使われる（CodeRabbit dialog.tsx:204 スレッド）。
@@ -227,8 +226,7 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
     if (!open) {
       launchSourceRef.current = null;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [open]);
 
   return (
     <DialogProvider
@@ -372,7 +370,7 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
       // 別のダイアログ内にフォーカスがある場合は移動させない。
       if (
         validRestoreTarget &&
-        (!active || active === document.body)
+        active !== dialogElement
       ) {
         validRestoreTarget.focus();
       }

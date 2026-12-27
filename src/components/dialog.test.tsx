@@ -6,6 +6,9 @@ import { Dialog, DialogContent, DialogClose, DialogTrigger } from "./dialog";
 import { Drawer, DrawerContent } from "./drawer";
 import { Modal } from "./feedback";
 
+// テスト用：T の開く要求を拒否するかどうか。テスト間で状態が漏れないよう afterEach でリセットする。
+let shouldRejectT = false;
+
 function TestDialog() {
   const [open, setOpen] = React.useState(false);
   return (
@@ -575,20 +578,16 @@ describe("拒否された開く要求の起動元", () => {
 describe("承認された開く要求のフォーカス復帰", () => {
   function TestApprovedWithFocusMove() {
     const [open, setOpen] = React.useState(false);
-    const focusTargetRef = React.useRef<HTMLButtonElement>(null);
     // Dialog の内部ハンドラを通す（DialogTrigger 経由）。承認時に親がフォーカスを
     // 移動先に移しても、元の起動トリガー（launchSource）が保持されることを検証する。
     const handleOpenChange = (next: boolean) => {
-      if (next) {
-        focusTargetRef.current?.focus();
-      }
       setOpen(next);
     };
     return (
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogTrigger data-testid="trigger-a">Aを開く</DialogTrigger>
         <DialogTrigger data-testid="trigger-b">Bを開く（フォーカス移動あり）</DialogTrigger>
-        <button type="button" data-testid="focus-target" ref={focusTargetRef}>
+        <button type="button" data-testid="focus-target">
           フォーカス移動先
         </button>
         <DialogContent onClose={() => setOpen(false)}>
@@ -611,11 +610,13 @@ describe("承認された開く要求のフォーカス復帰", () => {
     fireEvent.click(screen.getByText("閉じる"));
     expect(document.activeElement).toBe(screen.getByTestId("trigger-a"));
 
-    // B をクリックして承認される（親がフォーカスを移動先に移す）。
+    // B をクリックして承認される。ダイアログが開いた後、親がフォーカスを移動先に移す。
     const triggerB = screen.getByTestId("trigger-b");
     triggerB.focus();
     fireEvent.click(triggerB);
     expect(screen.getByTestId("dialog-input")).toBeInTheDocument();
+
+    screen.getByTestId("focus-target").focus();
 
     fireEvent.click(screen.getByText("閉じる"));
     // 親がフォーカスを移動させても、元のトリガー trigger-b にフォーカスが戻る。
@@ -666,43 +667,34 @@ describe("直接オープン時のフォーカス復帰", () => {
 
   function TestRejectedDirectOpen() {
     const [open, setOpen] = React.useState(false);
-    // 拒否フラグは ref で管理し、イベントハンドラ内で同期的に判定できるようにする。
-    const rejectTRef = React.useRef(false);
     const handleOpenChange = (next: boolean) => {
-      if (next && rejectTRef.current) return;
+      if (next && shouldRejectT) return;
       setOpen(next);
     };
     return (
-      <>
-        <button type="button" data-testid="trigger-t" onClick={() => {
-          rejectTRef.current = true;
-          // Dialog の内部ハンドラ（handleOpenChange）を通す。拒否される。
-          handleOpenChange(true);
-        }}>
-          Tを開く（拒否）
-        </button>
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogTrigger data-testid="trigger-t">Tを開く（拒否）</DialogTrigger>
         <button type="button" data-testid="trigger-b" onClick={() => {
-          rejectTRef.current = false;
+          shouldRejectT = false;
           // B は親から直接 open=true（Dialog の内部ハンドラを通さない）。
           setOpen(true);
         }}>
           Bを開く（直接）
         </button>
-        <Dialog open={open} onOpenChange={handleOpenChange}>
-          <DialogContent onClose={() => setOpen(false)}>
-            <input data-testid="dialog-input" />
-            <DialogClose>閉じる</DialogClose>
-          </DialogContent>
-        </Dialog>
-      </>
+        <DialogContent onClose={() => setOpen(false)}>
+          <input data-testid="dialog-input" />
+          <DialogClose>閉じる</DialogClose>
+        </DialogContent>
+      </Dialog>
     );
   }
 
   it("拒否後の直接オープンで、拒否元ではなく新しいトリガーにフォーカスが戻る", () => {
     render(<TestRejectedDirectOpen />);
 
-    // T からの open=true は Dialog のハンドラで拒否され、ダイアログは開かない。
-    // launchSourceRef には open-t が記録される。
+    // T からの open=true は DialogTrigger を通して Dialog のハンドラで拒否され、ダイアログは開かない。
+    // 拒否フラグは要求前に有効にする。
+    shouldRejectT = true;
     const triggerT = screen.getByTestId("trigger-t");
     triggerT.focus();
     fireEvent.click(triggerT);
@@ -718,4 +710,8 @@ describe("直接オープン時のフォーカス復帰", () => {
     // 拒否元の trigger-t ではなく、新しいトリガー trigger-b にフォーカスが戻る。
     expect(document.activeElement).toBe(triggerB);
   });
+});
+
+afterEach(() => {
+  shouldRejectT = false;
 });
