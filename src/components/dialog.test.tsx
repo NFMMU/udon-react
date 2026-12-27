@@ -622,3 +622,45 @@ describe("承認された開く要求のフォーカス復帰", () => {
     expect(document.activeElement).toBe(screen.getByTestId("trigger-b"));
   });
 });
+
+describe("直接オープン時のフォーカス復帰", () => {
+  function TestDirectOpen() {
+    const [open, setOpen] = React.useState(false);
+    return (
+      <>
+        <button type="button" data-testid="trigger-b" onClick={() => setOpen(true)}>
+          Bを開く
+        </button>
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogContent onClose={() => setOpen(false)}>
+            <input data-testid="dialog-input" />
+            <DialogClose>閉じる</DialogClose>
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+  }
+
+  it("body がアクティブな状態で親が直接 open=true でも、以前のフォーカス要素に戻る", () => {
+    render(<TestDirectOpen />);
+
+    const triggerB = screen.getByTestId("trigger-b");
+    triggerB.focus();
+    expect(document.activeElement).toBe(triggerB);
+
+    // 背景クリックで document.activeElement が body になる（jsdom では body に tabIndex が必要）。
+    document.body.tabIndex = -1;
+    document.body.focus();
+    expect(document.activeElement).toBe(document.body);
+
+    // 親が直接 open=true（Dialog の内部ハンドラを通さない）。
+    // activeElement が body のため launchSourceRef には保存されず、
+    // フォールバックの previousActiveElement（trigger-b）が復帰先となる。
+    fireEvent.click(triggerB);
+    expect(screen.getByTestId("dialog-input")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("閉じる"));
+    // body ではなく trigger-b にフォーカスが戻る。
+    expect(document.activeElement).toBe(triggerB);
+  });
+});

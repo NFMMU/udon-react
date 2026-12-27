@@ -182,7 +182,12 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
     if (typeof document === "undefined") return;
     if (open) return;
     const handleFocus = (e: FocusEvent) => {
-      dialogPreviousActiveElement.current = e.target as HTMLElement | null;
+      const target = e.target as HTMLElement | null;
+      // body はフォーカス復帰先として不適切なので追跡対象外とする。
+      // 追跡済みの非 body 要素がフォールバックとして保持される。
+      if (target && target !== document.body) {
+        dialogPreviousActiveElement.current = target;
+      }
     };
     document.addEventListener("focusin", handleFocus);
     return () => document.removeEventListener("focusin", handleFocus);
@@ -198,12 +203,14 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
   // レンダー中の ref 代入は避ける（React Doctor: no-ref-current-in-render）。
   React.useInsertionEffect(() => {
     if (open && typeof document !== "undefined") {
+      const active = document.activeElement as HTMLElement | null;
       // handleOpenChange で保存済みの起動元（DialogTrigger 経由）を尊重し、
       // 今回の要求で保存した起動元は消去しない（CodeRabbit dialog.tsx:204 スレッド）。
-      // null なら document.activeElement を記録。承認済みでも親がフォーカスを移動させても、
-      // handleOpenChange で記録された元の起動元は保持される。
-      if (launchSourceRef.current === null) {
-        launchSourceRef.current = document.activeElement as HTMLElement | null;
+      // body や null は復帰先として不適切なので保存せず、
+      // launchSourceRef が null のままなら DialogContent 側の previousActiveElement
+      // （フォールバック）が復帰先として使われる（CodeRabbit dialog.tsx:204 スレッド）。
+      if (launchSourceRef.current === null && active && active !== document.body) {
+        launchSourceRef.current = active;
       }
     }
     prevOpenRef.current = open;
