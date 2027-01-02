@@ -53,8 +53,11 @@ export function Chart({
   const domain = maxValue > 0 ? maxValue : 1;
   // Y 軸ラベルは formatTick 適用後の文字列（指数表記や小数込み）の長さで
   // 左マージンを決める。生の数値文字列長だと 1e15 などで桁が足りなくなる。
-  const maxLabel = formatTick(Math.max(maxValue, 0));
-  const labelLeft = Math.max(40, maxLabel.length * 6 + 12);
+  // すべての目盛りラベルのうち最も長いものを基準にする（最大値だけでは
+  // 指数表記の桁数などが足りなくなるため）。
+  const yTickLabels = Array.from({ length: 5 }, (_, i) => formatTick((domain * i) / 4));
+  const maxLabel = yTickLabels.reduce((m, s) => Math.max(m, s.length), 0);
+  const labelLeft = Math.max(40, maxLabel * 6 + 12);
   const plotLeft = labelLeft;
   const barWidth = type === "bar" ? ((width - plotLeft) / data.length) * 0.6 : 0;
 
@@ -160,13 +163,18 @@ export function Chart({
               const x = plotLeft + i * xStep;
               const y = height - 20 - (d.value / domain) * (height - 40);
               return (
-                <circle
-                  key={i}
-                  cx={x}
-                  cy={y}
-                  r={3}
-                  fill={color}
-                />
+                <g key={i}>
+                  <circle cx={x} cy={y} r={3} fill={color} />
+                  <text
+                    x={x}
+                    y={height - 6}
+                    textAnchor="middle"
+                    fontSize={10}
+                    fill="hsl(var(--muted-foreground))"
+                  >
+                    {d.name}
+                  </text>
+                </g>
               );
             })}
           </>

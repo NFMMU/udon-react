@@ -6,6 +6,9 @@ import { cn } from "../lib/cn";
 const MenubarContext = React.createContext<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  activeId: string | null;
+  setActiveId: (id: string | null) => void;
+  triggerRef: React.RefObject<HTMLButtonElement>;
 } | null>(null);
 
 export function useMenubar() {
@@ -23,8 +26,13 @@ interface MenubarProviderProps {
 }
 
 function MenubarProvider({ open, onOpenChange, children }: MenubarProviderProps) {
+  const [activeId, setActiveId] = React.useState<string | null>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+
   return (
-    <MenubarContext.Provider value={{ open, onOpenChange }}>
+    <MenubarContext.Provider
+      value={{ open, onOpenChange, activeId, setActiveId, triggerRef }}
+    >
       {children}
     </MenubarContext.Provider>
   );
@@ -36,22 +44,37 @@ export interface MenubarProps extends React.HTMLAttributes<HTMLDivElement> {
   children: React.ReactNode;
 }
 
-export function Menubar({ open = false, onOpenChange, children }: MenubarProps) {
+export function Menubar({
+  open = false,
+  onOpenChange,
+  className,
+  children,
+  ...props
+}: MenubarProps) {
   return (
-    <MenubarProvider open={open} onOpenChange={onOpenChange ?? (() => {})}>
-      {children}
-    </MenubarProvider>
+    <div className={cn("relative inline-block", className)} {...props}>
+      <MenubarProvider open={open} onOpenChange={onOpenChange ?? (() => {})}>
+        {children}
+      </MenubarProvider>
+    </div>
   );
 }
 
 export interface MenubarMenuProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {}
 
-export function MenubarMenu({ className, children, ...props }: MenubarMenuProps) {
-  const { open, onOpenChange } = useMenubar();
+export function MenubarMenu({ onClick, className, children, ...props }: MenubarMenuProps) {
+  const { open, onOpenChange, triggerRef } = useMenubar();
+
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    onOpenChange(!open);
+    onClick?.(e);
+  };
+
   return (
     <button
+      ref={triggerRef}
       type="button"
-      onClick={() => onOpenChange(!open)}
+      onClick={handleClick}
       aria-expanded={open}
       aria-haspopup="menu"
       className={cn(
@@ -86,10 +109,22 @@ export function MenubarButton({ className, children, ...props }: MenubarButtonPr
 
 export interface MenubarItemProps extends React.HTMLAttributes<HTMLLIElement> {}
 
-export function MenubarItem({ className, ...props }: MenubarItemProps) {
+export function MenubarItem({ id, className, ...props }: MenubarItemProps) {
+  const { activeId } = useMenubar();
+  const isActive = activeId === id;
+
   return (
     <li
-      className={cn("relative", className)}
+      id={id}
+      role="menuitem"
+      tabIndex={0}
+      aria-checked={isActive || undefined}
+      data-active={isActive}
+      className={cn(
+        "relative cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors",
+        "data-[active]:bg-accent data-[active]:text-accent-foreground",
+        className,
+      )}
       {...props}
     />
   );
@@ -137,10 +172,61 @@ export function MenubarContent({
   children,
   ...props
 }: MenubarContentProps) {
-  const { open, onOpenChange } = useMenubar();
+  const { open, onOpenChange, setActiveId, activeId, triggerRef } = useMenubar();
+  const contentRef = React.useRef<HTMLUListElement>(null);
+  const [position, setPosition] = React.useState({ top: 0, left: 0 });
+
+  // メニュー項目（id を持つ li）を矢印キーで移動できるよう ID 一覧を収集
+  const menuItemIds = React.useMemo(() => {
+    return React.Children.toArray(children)
+      .filter((c): c is React.ReactElement => React.isValidElement(c))
+      .map((li) => (typeof li.props.id === "string" ? li.props.id : null))
+      .filter((id): id is string => !!id);
+  }, [children]);
+
+  const handleContentKeyDown = (e: React.KeyboardEvent<HTMLUListElement>) => {
+    if (e.key === "Escape") {
+      onOpenChange(false);
+      onClose?.();
+      return;
+    }
+    if (!menuItemIds.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") {
+      e.preventDefault();
+      const current = menuItemIds.indexOf(activeId ?? "");
+      setActiveId(menuItemIds[(current + 1) % menuItemIds.length]);
+    } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
+      e.preventDefault();
+      const current = menuItemIds.indexOf(activeId ?? "");
+      setActiveId(menuItemIds[(current - 1 + menuItemIds.length) % menuItemIds.length]);
+    }
+  };
 
   React.useEffect(() => {
     if (!open) return;
+    // トリガー位置に基づいてコンテンツを配置する（sideOffset / align / alignOffset を反映）
+    const triggerRect = triggerRef.current?.getBoundingClientRect();
+    const contentRect = contentRef.current?.getBoundingClientRect();
+    let top = 0;
+    let left = 0;
+    if (triggerRect) {
+      top = triggerRect.bottom + sideOffset;
+      left = triggerRect.left;
+      if (contentRect) {
+        if (align === "center") {
+          left =
+            triggerRect.left + (triggerRect.width - contentRect.width) / 2 + alignOffset;
+        } else if (align === "end") {
+          left = triggerRect.right - contentRect.width + alignOffset;
+        } else {
+          left = triggerRect.left + alignOffset;
+        }
+      }
+      // ビューポートに収める
+      left = Math.max(0, Math.min(left, window.innerWidth - (contentRect?.width ?? 0)));
+    }
+    setPosition({ top, left });
+
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onOpenChange(false);
@@ -150,13 +236,15 @@ export function MenubarContent({
     const handleClick = () => {
       onOpenChange(false);
     };
+
     document.addEventListener("keydown", handleEscape);
     document.addEventListener("click", handleClick);
+    contentRef.current?.focus();
     return () => {
       document.removeEventListener("keydown", handleEscape);
       document.removeEventListener("click", handleClick);
     };
-  }, [open, onOpenChange, onClose]);
+  }, [open, onOpenChange, onClose, side, sideOffset, align, alignOffset, menuItemIds, activeId]);
 
   if (!open) return null;
 
@@ -173,10 +261,14 @@ export function MenubarContent({
     React.createElement(
       "ul",
       {
+        ref: contentRef,
+        tabIndex: 0,
+        onKeyDown: handleContentKeyDown,
         className: cn(
           "fixed z-50 mt-1 min-w-[12rem] overflow-hidden rounded-md border bg-background p-1 shadow-lg ring-1 ring-black ring-opacity-5",
           className,
         ),
+        style: { top: position.top, left: position.left },
         role: "menu",
         ...props,
       },

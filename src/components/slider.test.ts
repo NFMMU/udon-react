@@ -141,8 +141,8 @@ describe("snapValue の浮動小数点許容誤差と上限候補（回帰テス
     const raw = k * 0.1;
     const result = snapValue(raw / 0.1, 0, k, 0.1);
     expect(Number.isFinite(result)).toBe(true);
-    expect(result).toBeGreaterThanOrEqual(0);
-    expect(result).toBeLessThanOrEqual(k);
+    // 商≈1e12 でも相対許容誤差だけで丸め、端分で切り上げず max (= 有効な格子点) を返す
+    expect(result).toBe(k);
   });
 
   // 二分探索で mid === lo となったとき、hi が有効な格子点なら lo = hi して終了する

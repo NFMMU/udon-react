@@ -6,6 +6,7 @@ import { cn } from "../lib/cn";
 const HoverCardContext = React.createContext<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  triggerRef: React.RefObject<HTMLDivElement>;
 } | null>(null);
 
 export function useHoverCard() {
@@ -23,8 +24,10 @@ interface HoverCardProviderProps {
 }
 
 function HoverCardProvider({ open, onOpenChange, children }: HoverCardProviderProps) {
+  const triggerRef = React.useRef<HTMLDivElement>(null);
+
   return (
-    <HoverCardContext.Provider value={{ open, onOpenChange }}>
+    <HoverCardContext.Provider value={{ open, onOpenChange, triggerRef }}>
       {children}
     </HoverCardContext.Provider>
   );
@@ -46,23 +49,44 @@ export function HoverCard({ open = false, onOpenChange, children }: HoverCardPro
 
 export interface HoverCardTriggerProps extends React.HTMLAttributes<HTMLDivElement> {}
 
-export function HoverCardTrigger({ className, children, ...props }: HoverCardTriggerProps) {
-  const { open, onOpenChange } = useHoverCard();
+export function HoverCardTrigger({
+  onMouseEnter,
+  onMouseLeave,
+  onFocus,
+  onBlur,
+  className,
+  children,
+  ...props
+}: HoverCardTriggerProps) {
+  const { open, onOpenChange, triggerRef } = useHoverCard();
   const [isHovered, setIsHovered] = React.useState(false);
 
-  const handleMouseEnter = () => {
+  const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
     setIsHovered(true);
     onOpenChange(true);
+    onMouseEnter?.(e);
   };
-  const handleMouseLeave = () => {
+  const handleMouseLeave = (e: React.MouseEvent<HTMLDivElement>) => {
     setIsHovered(false);
     onOpenChange(false);
+    onMouseLeave?.(e);
+  };
+  const handleFocus = (e: React.FocusEvent<HTMLDivElement>) => {
+    onOpenChange(true);
+    onFocus?.(e);
+  };
+  const handleBlur = (e: React.FocusEvent<HTMLDivElement>) => {
+    onOpenChange(false);
+    onBlur?.(e);
   };
 
   return (
     <div
+      ref={triggerRef}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
+      onFocus={handleFocus}
+      onBlur={handleBlur}
       className={cn("inline-block", className)}
       {...props}
     >
@@ -87,12 +111,11 @@ export function HoverCardContent({
   children,
   ...props
 }: HoverCardContentProps) {
-  const { open } = useHoverCard();
+  const { open, triggerRef } = useHoverCard();
 
   if (!open) return null;
 
-  const triggerRef = (props as any).triggerRef;
-  const triggerRect = triggerRef?.current?.getBoundingClientRect();
+  const triggerRect = triggerRef.current?.getBoundingClientRect();
   let top = 0;
   let left = 0;
   if (triggerRect) {

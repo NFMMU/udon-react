@@ -36,7 +36,7 @@ describe("Dialog focus restoration", () => {
     fireEvent.click(trigger);
     expect(document.activeElement).not.toBe(trigger);
 
-    fireEvent.click(screen.getByText("閉じる"));
+    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
     expect(document.activeElement).toBe(trigger);
   });
 
@@ -166,7 +166,7 @@ describe("常時マウント Dialog のフォーカス復帰", () => {
     const input = screen.getByTestId("auto-focus-input");
     expect(document.activeElement).toBe(input);
 
-    fireEvent.click(screen.getByText("閉じる"));
+    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
     expect(document.activeElement).toBe(trigger);
   });
 });
@@ -528,21 +528,19 @@ describe("拒否された開く要求の起動元", () => {
     };
     return (
       <>
-        <button type="button" data-testid="open-t" onClick={() => {
-          rejectTRef.current = true;
-          // Dialog の内部ハンドラ（handleOpenChange）を通す。拒否されるが launchSourceRef には open-t が記録される。
-          handleOpenChange(true);
-        }}>
-          Tを開く（拒否）
-        </button>
-        <button type="button" data-testid="open-b" onClick={() => {
-          rejectTRef.current = false;
-          // B も Dialog の内部ハンドラ（handleOpenChange）を通す。拒否フラグは false なので承認され、open=true になる。
-          handleOpenChange(true);
-        }}>
-          Bを開く
-        </button>
         <Dialog open={open} onOpenChange={handleOpenChange}>
+          <DialogTrigger data-testid="open-t" onClick={() => {
+            // DialogTrigger の内部ハンドラ（onOpenChange(true)）の後に呼ばれる。
+            // 拒否済みの起動元として T が launchSourceRef に記録される。
+            rejectTRef.current = true;
+          }}>
+            Tを開く（拒否）
+          </DialogTrigger>
+          <DialogTrigger data-testid="open-b" onClick={() => {
+            rejectTRef.current = false;
+          }}>
+            Bを開く
+          </DialogTrigger>
           <DialogContent onClose={() => setOpen(false)}>
             <input data-testid="dialog-input" />
             <DialogClose>閉じる</DialogClose>
@@ -563,13 +561,13 @@ describe("拒否された開く要求の起動元", () => {
     expect(screen.queryByTestId("dialog-input")).not.toBeInTheDocument();
 
     // B から open=true。jsdom ではクリックだけではフォーカスが移らないため、
-    // useInsertionEffect で document.activeElement を正しく読むために明示的に focus() する。
+    // 明示的に focus() する。
     const openB = screen.getByTestId("open-b");
     openB.focus();
     fireEvent.click(openB);
     expect(screen.getByTestId("dialog-input")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("閉じる"));
+    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
     // 拒否元の open-t ではなく、新しいトリガー open-b にフォーカスが戻る。
     expect(document.activeElement).toBe(screen.getByTestId("open-b"));
   });
@@ -611,7 +609,7 @@ describe("承認された開く要求のフォーカス復帰", () => {
     fireEvent.click(triggerA);
     expect(screen.getByTestId("dialog-input")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("閉じる"));
+    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
     expect(document.activeElement).toBe(screen.getByTestId("trigger-a"));
 
     // B をクリックして承認される。ハンドラ内でフォーカスを移動先に移す。
@@ -620,7 +618,7 @@ describe("承認された開く要求のフォーカス復帰", () => {
     fireEvent.click(triggerB);
     expect(screen.getByTestId("dialog-input")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("閉じる"));
+    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
     // ハンドラ内でフォーカスを移動しても、元のトリガー trigger-b にフォーカスが戻る。
     expect(document.activeElement).toBe(screen.getByTestId("trigger-b"));
   });
@@ -655,7 +653,7 @@ describe("承認された開く要求のフォーカス復帰", () => {
     fireEvent.click(triggerA);
     expect(screen.getByTestId("dialog-input")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("閉じる"));
+    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
     expect(document.activeElement).toBe(screen.getByTestId("trigger-a"));
 
     // B をクリックして承認される。ダイアログが開いた後、親がフォーカスを移動先に移す。
@@ -666,7 +664,7 @@ describe("承認された開く要求のフォーカス復帰", () => {
 
     screen.getByTestId("focus-target").focus();
 
-    fireEvent.click(screen.getByText("閉じる"));
+    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
     // 親がフォーカスを移動させても、元のトリガー trigger-b にフォーカスが戻る。
     expect(document.activeElement).toBe(screen.getByTestId("trigger-b"));
   });
@@ -708,7 +706,7 @@ describe("直接オープン時のフォーカス復帰", () => {
     fireEvent.click(triggerB);
     expect(screen.getByTestId("dialog-input")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("閉じる"));
+    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
     // body ではなく trigger-b にフォーカスが戻る。
     expect(document.activeElement).toBe(triggerB);
   });
@@ -754,7 +752,7 @@ describe("直接オープン時のフォーカス復帰", () => {
     fireEvent.click(triggerB);
     expect(screen.getByTestId("dialog-input")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText("閉じる"));
+    fireEvent.click(screen.getByRole("button", { name: "閉じる" }));
     // 拒否元の trigger-t ではなく、新しいトリガー trigger-b にフォーカスが戻る。
     expect(document.activeElement).toBe(triggerB);
   });

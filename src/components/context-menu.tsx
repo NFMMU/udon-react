@@ -6,6 +6,7 @@ import { cn } from "../lib/cn";
 const ContextMenuContext = React.createContext<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  setAnchor: (x: number, y: number) => void;
   x: number;
   y: number;
 } | null>(null);
@@ -21,20 +22,21 @@ export function useContextMenu() {
 interface ContextMenuProviderProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  x: number;
-  y: number;
   children: React.ReactNode;
 }
 
 function ContextMenuProvider({
   open,
   onOpenChange,
-  x,
-  y,
   children,
 }: ContextMenuProviderProps) {
+  const [anchor, setAnchorState] = React.useState({ x: 0, y: 0 });
+  const setAnchor = (x: number, y: number) => {
+    setAnchorState({ x, y });
+  };
+
   return (
-    <ContextMenuContext.Provider value={{ open, onOpenChange, x, y }}>
+    <ContextMenuContext.Provider value={{ open, onOpenChange, setAnchor, ...anchor }}>
       {children}
     </ContextMenuContext.Provider>
   );
@@ -48,7 +50,7 @@ export interface ContextMenuProps extends React.HTMLAttributes<HTMLDivElement> {
 
 export function ContextMenu({ open = false, onOpenChange, children }: ContextMenuProps) {
   return (
-    <ContextMenuProvider open={open} onOpenChange={onOpenChange ?? (() => {})} x={0} y={0}>
+    <ContextMenuProvider open={open} onOpenChange={onOpenChange ?? (() => {})}>
       {children}
     </ContextMenuProvider>
   );
@@ -64,12 +66,12 @@ export function ContextMenuTrigger({
   children,
   ...props
 }: ContextMenuTriggerProps) {
-  const { onOpenChange, x, y } = useContextMenu();
+  const { onOpenChange, setAnchor } = useContextMenu();
 
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
+    setAnchor(e.clientX, e.clientY);
     onOpenChange(true);
-    // x and y are set via ref callback in parent
     onContextMenu?.(e);
   };
 

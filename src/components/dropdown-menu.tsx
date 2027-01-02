@@ -6,6 +6,7 @@ import { cn } from "../lib/cn";
 const DropdownMenuContext = React.createContext<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  triggerRef: React.RefObject<HTMLButtonElement>;
 } | null>(null);
 
 export function useDropdownMenu() {
@@ -19,12 +20,13 @@ export function useDropdownMenu() {
 interface DropdownMenuProviderProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  triggerRef: React.RefObject<HTMLButtonElement>;
   children: React.ReactNode;
 }
 
-function DropdownMenuProvider({ open, onOpenChange, children }: DropdownMenuProviderProps) {
+function DropdownMenuProvider({ open, onOpenChange, triggerRef, children }: DropdownMenuProviderProps) {
   return (
-    <DropdownMenuContext.Provider value={{ open, onOpenChange }}>
+    <DropdownMenuContext.Provider value={{ open, onOpenChange, triggerRef }}>
       {children}
     </DropdownMenuContext.Provider>
   );
@@ -37,8 +39,9 @@ export interface DropdownMenuProps extends React.HTMLAttributes<HTMLDivElement> 
 }
 
 export function DropdownMenu({ open = false, onOpenChange, children }: DropdownMenuProps) {
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
   return (
-    <DropdownMenuProvider open={open} onOpenChange={onOpenChange ?? (() => {})}>
+    <DropdownMenuProvider open={open} onOpenChange={onOpenChange ?? (() => {})} triggerRef={triggerRef}>
       {children}
     </DropdownMenuProvider>
   );
@@ -46,12 +49,17 @@ export function DropdownMenu({ open = false, onOpenChange, children }: DropdownM
 
 export interface DropdownMenuTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {}
 
-export function DropdownMenuTrigger({ className, children, ...props }: DropdownMenuTriggerProps) {
-  const { open, onOpenChange } = useDropdownMenu();
+export function DropdownMenuTrigger({ className, children, onClick, ...props }: DropdownMenuTriggerProps) {
+  const { open, onOpenChange, triggerRef } = useDropdownMenu();
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    onOpenChange(!open);
+    onClick?.(e);
+  };
   return (
     <button
       type="button"
-      onClick={() => onOpenChange(!open)}
+      ref={triggerRef}
+      onClick={handleClick}
       aria-expanded={open}
       aria-haspopup="menu"
       className={cn("inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50", className)}
@@ -76,7 +84,7 @@ export function DropdownMenuContent({
   children,
   ...props
 }: DropdownMenuContentProps) {
-  const { open, onOpenChange } = useDropdownMenu();
+  const { open, onOpenChange, triggerRef } = useDropdownMenu();
 
   React.useEffect(() => {
     if (!open) return;
@@ -86,24 +94,15 @@ export function DropdownMenuContent({
         onClose?.();
       }
     };
-    const handleClick = (e: MouseEvent) => {
-      if (!(e.target as Node).isConnected) return;
-      if (!(e.currentTarget as HTMLElement).contains(e.target as Node)) {
-        onOpenChange(false);
-      }
-    };
     document.addEventListener("keydown", handleEscape);
-    document.addEventListener("click", handleClick);
     return () => {
       document.removeEventListener("keydown", handleEscape);
-      document.removeEventListener("click", handleClick);
     };
   }, [open, onOpenChange, onClose]);
 
   if (!open) return null;
 
-  const triggerRef = (props as any).triggerRef;
-  const triggerRect = triggerRef?.current?.getBoundingClientRect();
+  const triggerRect = triggerRef.current?.getBoundingClientRect();
   let top = 0;
   let left = 0;
   if (triggerRect) {
@@ -208,6 +207,7 @@ export function DropdownMenuCheckboxItem({
   onClick,
   disabled,
   className,
+  children,
   ...props
 }: DropdownMenuCheckboxItemProps) {
   return (
@@ -235,10 +235,11 @@ export function DropdownMenuCheckboxItem({
             stroke="currentColor"
             strokeWidth="2"
           >
-            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19l21-21-1.41-1.41L9 16.17" />
+            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
           </svg>
         ) : null}
       </span>
+      {children}
     </li>
   );
 }
@@ -254,6 +255,7 @@ export function DropdownMenuRadioItem({
   onClick,
   disabled,
   className,
+  children,
   ...props
 }: DropdownMenuRadioItemProps) {
   return (
@@ -283,6 +285,7 @@ export function DropdownMenuRadioItem({
           </svg>
         ) : null}
       </span>
+      {children}
     </li>
   );
 }

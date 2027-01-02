@@ -72,12 +72,18 @@ export function Sidebar({
 
 export interface SidebarTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {}
 
-export function SidebarTrigger({ className, ...props }: SidebarTriggerProps) {
+export function SidebarTrigger({ onClick, className, ...props }: SidebarTriggerProps) {
   const { collapsed, onCollapseChange } = useSidebar();
+
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    onCollapseChange(!collapsed);
+    onClick?.(e);
+  };
+
   return (
     <button
       type="button"
-      onClick={() => onCollapseChange(!collapsed)}
+      onClick={handleClick}
       aria-label={collapsed ? "サイドバーを開く" : "サイドバーを閉じる"}
       className={cn(
         "flex items-center justify-center h-12 rounded-md transition-colors hover:bg-accent focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",

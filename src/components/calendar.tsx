@@ -24,6 +24,13 @@ export function Calendar({
   const [viewDate, setViewDate] = React.useState(defaultValue ?? new Date());
   const currentValue = value !== undefined ? value : selected;
 
+  // 制御プロパティ `value` が変わったら表示月を追従させる
+  React.useEffect(() => {
+    if (value !== undefined && value !== null) {
+      setViewDate(value);
+    }
+  }, [value]);
+
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
 
@@ -104,16 +111,26 @@ export function Calendar({
         {days.map((d, i) => (
           <div
             key={i}
+            tabIndex={d ? 0 : -1}
             onClick={() => d && handleDayClick(d)}
+            onKeyDown={(e) => {
+              if (!d || disabled) return;
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                handleDayClick(d);
+              }
+            }}
             role="gridcell"
             aria-selected={d ? !!isSelected(d) : undefined}
+            aria-disabled={disabled || undefined}
+            data-disabled={disabled || undefined}
             aria-label={d ? d.toLocaleDateString() : undefined}
             className={cn(
               "h-9 w-9 rounded-md flex items-center justify-center text-sm transition-colors cursor-pointer disabled:pointer-events-none disabled:opacity-50",
               d && isSelected(d) && "bg-primary text-primary-foreground",
               d && isToday(d) && "ring-1 ring-ring",
               !d && "opacity-25",
-              "data-[disabled]:opacity-50",
+              disabled && "opacity-50 cursor-not-allowed",
             )}
           >
             {d ? d.getDate() : null}
@@ -149,7 +166,29 @@ export function DatePicker({
 }: DatePickerProps) {
   const [open, setOpen] = React.useState(false);
   const [selected, setSelected] = React.useState(defaultValue ?? null);
+  const containerRef = React.useRef<HTMLDivElement>(null);
   const currentValue = value !== undefined ? value : selected;
+
+  // カレンダーを開いている間は、外部クリックと Escape で閉じる
+  React.useEffect(() => {
+    if (!open) return;
+    const handleClick = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
 
   const formatted = currentValue
     ? `${currentValue.getFullYear()}年${currentValue.getMonth() + 1}月${currentValue.getDate()}日`
@@ -165,7 +204,7 @@ export function DatePicker({
     "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
 
   return (
-    <div className={cn("relative", className)}
+    <div ref={containerRef} className={cn("relative", className)}
       {...props}
     >
       <div className="flex items-center gap-2">

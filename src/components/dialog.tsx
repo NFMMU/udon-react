@@ -267,12 +267,18 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
 
 export interface DialogTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {}
 
-export function DialogTrigger({ className, children, ...props }: DialogTriggerProps) {
+export function DialogTrigger({ className, children, onClick, ...props }: DialogTriggerProps) {
   const { open, onOpenChange } = useDialog();
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    // ユーザーの onClick を先に呼び、拒否フラグなどを内部の onOpenChange
+    // 評価前に反映させる（拒否された開く要求の扱いのため）。
+    onClick?.(e);
+    onOpenChange(!open);
+  };
   return (
     <button
       type="button"
-      onClick={() => onOpenChange(!open)}
+      onClick={handleClick}
       aria-expanded={open}
       aria-haspopup="dialog"
       className={cn("inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50", className)}
@@ -384,13 +390,12 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
     return () => {
       unlock();
       const active = document.activeElement;
-      // StrictMode の effect 再実行では setup で dialogElement にフォーカスが戻るため、
-      // activeElement がダイアログ要素そのものなら復帰をスキップする（autoFocus 入力欄の
-      // フォーカスが奪われるのを防ぐ）。
-      // 実際の閉鎖時は document.activeElement が body または null になるため復帰する。
-      // Modal が open === true のまま DialogContent をアンマウントする経路でも、
-      // フォーカスされた要素が削除されて document.activeElement が body になるため復帰が行われる。
-      if (active === dialogElement) return;
+      // StrictMode の effect 再実行では setup でフォーカスがダイアログ内（dialogElement 自体や
+      // autoFocus 入力欄など）に戻るため、ここで復帰すると autoFocus 入力欄のフォーカスが
+      // 奪われる。ダイアログ内にフォーカスがある場合は復帰をスキップする。
+      // 実際の閉鎖時はフォーカスが body に移るかダイアログが DOM から削除されるため、
+      // dialogElement.contains(active) は false になり復帰が行われる。
+      if (dialogElement?.contains(active)) return;
       // 別の開いたダイアログ内にフォーカスがある場合は、そのダイアログの操作を妨げないよう復帰しない。
       const focusInOtherDialog = Array.from(openDialogRegistry).some(
         (d) => d !== dialogElement && d.contains(active),
@@ -538,15 +543,23 @@ export interface DialogCloseProps extends React.ButtonHTMLAttributes<HTMLButtonE
   onClose?: () => void;
 }
 
-export function DialogClose({ className, onClose, ...props }: DialogCloseProps) {
+export function DialogClose({ className, onClose, onClick, children, ...props }: DialogCloseProps) {
   const { onOpenChange } = useDialog();
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    onOpenChange(false);
+    onClose?.();
+    onClick?.(e);
+  };
+  const defaultIcon = (
+    <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M18 6 L6 18" />
+      <path d="M6 6 l12 12" />
+    </svg>
+  );
   return (
     <button
       type="button"
-      onClick={() => {
-        onOpenChange(false);
-        onClose?.();
-      }}
+      onClick={handleClick}
       aria-label="閉じる"
       className={cn(
         "absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
@@ -554,10 +567,7 @@ export function DialogClose({ className, onClose, ...props }: DialogCloseProps) 
       )}
       {...props}
     >
-      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M18 6 L6 18" />
-        <path d="M6 6 l12 12" />
-      </svg>
+      {children ?? defaultIcon}
       <span className="sr-only">閉じる</span>
     </button>
   );
