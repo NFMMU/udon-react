@@ -162,10 +162,11 @@ export function Dialog({ open = false, onOpenChange, children }: DialogProps) {
       if (nextOpen && typeof document !== "undefined") {
         const active = document.activeElement as HTMLElement | null;
         // body や null は復帰先として不適切なので保存せず、
-        // launchSourceRef が null のままなら DialogContent 側の previousActiveElement
-        // （フォールバック）が復帰先として使われる。
+        // 既存の起動元もクリアして、拒否済みの起動元が持ち越されないよう防ぐ。
         if (active && active !== document.body) {
           launchSourceRef.current = active;
+        } else {
+          launchSourceRef.current = null;
         }
       }
       onOpenChange?.(nextOpen);
@@ -429,7 +430,8 @@ export function DialogContent({ onClose, className, children, ...props }: Dialog
           !el.hasAttribute("disabled") &&
           !el.matches(":disabled") &&
           !el.matches('[tabindex="-1"]') &&
-          el.offsetParent !== null,
+          el.offsetParent !== null &&
+          getComputedStyle(el).visibility !== "hidden",
       );
 
       if (focusable.length === 0) {

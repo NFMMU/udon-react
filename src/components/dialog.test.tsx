@@ -529,16 +529,22 @@ describe("拒否された開く要求の起動元", () => {
     return (
       <>
         <Dialog open={open} onOpenChange={handleOpenChange}>
-          <DialogTrigger data-testid="open-t" onClick={() => {
-            // DialogTrigger の内部ハンドラ（onOpenChange(true)）の後に呼ばれる。
-            // 拒否済みの起動元として T が launchSourceRef に記録される。
-            rejectTRef.current = true;
-          }}>
+          <DialogTrigger
+            data-testid="open-t"
+            onClick={(e) => {
+              // DialogTrigger の内部ハンドラ（onOpenChange(true)）が呼ばれる前に拒否フラグを設定し、
+              // 内部ハンドラ経由で拒否される。拒否済みの起動元として T が launchSourceRef に記録される。
+              rejectTRef.current = true;
+            }}
+          >
             Tを開く（拒否）
           </DialogTrigger>
-          <DialogTrigger data-testid="open-b" onClick={() => {
-            rejectTRef.current = false;
-          }}>
+          <DialogTrigger
+            data-testid="open-b"
+            onClick={(e) => {
+              rejectTRef.current = false;
+            }}
+          >
             Bを開く
           </DialogTrigger>
           <DialogContent onClose={() => setOpen(false)}>
