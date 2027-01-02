@@ -60,6 +60,7 @@ export function HoverCardTrigger({
 }: HoverCardTriggerProps) {
   const { open, onOpenChange, triggerRef } = useHoverCard();
   const [isHovered, setIsHovered] = React.useState(false);
+  const [isFocused, setIsFocused] = React.useState(false);
 
   const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
     setIsHovered(true);
@@ -68,15 +69,23 @@ export function HoverCardTrigger({
   };
   const handleMouseLeave = (e: React.MouseEvent<HTMLDivElement>) => {
     setIsHovered(false);
-    onOpenChange(false);
+    // ホバーとフォーカスの両方が解除された場合だけ閉じる。
+    if (!isFocused) {
+      onOpenChange(false);
+    }
     onMouseLeave?.(e);
   };
   const handleFocus = (e: React.FocusEvent<HTMLDivElement>) => {
+    setIsFocused(true);
     onOpenChange(true);
     onFocus?.(e);
   };
   const handleBlur = (e: React.FocusEvent<HTMLDivElement>) => {
-    onOpenChange(false);
+    setIsFocused(false);
+    // ホバーとフォーカスの両方が解除された場合だけ閉じる。
+    if (!isHovered) {
+      onOpenChange(false);
+    }
     onBlur?.(e);
   };
 

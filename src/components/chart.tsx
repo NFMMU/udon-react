@@ -166,9 +166,9 @@ export function Chart({
                 <g key={i}>
                   <circle cx={x} cy={y} r={3} fill={color} />
                   <text
-                    x={x}
+                    x={i === 0 ? plotLeft : i === data.length - 1 ? width - 1 : x}
                     y={height - 6}
-                    textAnchor="middle"
+                    textAnchor={i === 0 ? "start" : i === data.length - 1 ? "end" : "middle"}
                     fontSize={10}
                     fill="hsl(var(--muted-foreground))"
                   >

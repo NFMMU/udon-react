@@ -24,12 +24,19 @@ export function Calendar({
   const [viewDate, setViewDate] = React.useState(defaultValue ?? new Date());
   const currentValue = value !== undefined ? value : selected;
 
-  // 制御プロパティ `value` が変わったら表示月を追従させる
+  // 制御プロパティ `value` が変わったら表示月を追従させる。
+  // Date オブジェクトの参照ではなく日付の値で比較し、実際に選択日が変わった場合だけ同期する。
   React.useEffect(() => {
     if (value !== undefined && value !== null) {
-      setViewDate(value);
+      const sameDay =
+        viewDate.getFullYear() === value.getFullYear() &&
+        viewDate.getMonth() === value.getMonth() &&
+        viewDate.getDate() === value.getDate();
+      if (!sameDay) {
+        setViewDate(value);
+      }
     }
-  }, [value]);
+  }, [value, viewDate]);
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
@@ -167,6 +174,7 @@ export function DatePicker({
   const [open, setOpen] = React.useState(false);
   const [selected, setSelected] = React.useState(defaultValue ?? null);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
   const currentValue = value !== undefined ? value : selected;
 
   // カレンダーを開いている間は、外部クリックと Escape で閉じる
@@ -180,6 +188,8 @@ export function DatePicker({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpen(false);
+        // Escape で閉じた後、開く操作を行ったトリガー要素へフォーカスを戻す。
+        triggerRef.current?.focus();
       }
     };
     document.addEventListener("mousedown", handleClick);
@@ -221,6 +231,7 @@ export function DatePicker({
         />
         <button
           type="button"
+          ref={triggerRef}
           onClick={(e) => {
             e.stopPropagation();
             setOpen(!open);

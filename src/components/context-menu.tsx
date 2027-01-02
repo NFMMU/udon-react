@@ -99,10 +99,24 @@ export function ContextMenuContent({
   const { open, onOpenChange, x: contextX, y: contextY } = useContextMenu();
 
   const [position, setPosition] = React.useState({ top: 0, left: 0 });
+  const menuRef = React.useRef<HTMLUListElement>(null);
 
   React.useEffect(() => {
     if (!open) return;
-    setPosition({ top: contextY, left: contextX });
+    // 右クリック位置を基準にしつつ、メニューが画面外にはみ出さないよう補正する。
+    let left = contextX;
+    let top = contextY;
+    const menuEl = menuRef.current;
+    if (menuEl) {
+      const rect = menuEl.getBoundingClientRect();
+      if (left + rect.width > window.innerWidth) {
+        left = Math.max(0, window.innerWidth - rect.width);
+      }
+      if (top + rect.height > window.innerHeight) {
+        top = Math.max(0, window.innerHeight - rect.height);
+      }
+    }
+    setPosition({ top, left });
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         onOpenChange(false);
@@ -133,6 +147,7 @@ export function ContextMenuContent({
           className,
         ),
         style: { top: position.top, left: position.left },
+        ref: menuRef,
         role: "menu",
         ...props,
       },

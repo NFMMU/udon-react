@@ -8,7 +8,7 @@ const NavigationMenuContext = React.createContext<{
   onOpenChange: (open: boolean) => void;
   activeId: string | null;
   setActiveId: (id: string | null) => void;
-  triggerRef: React.RefObject<HTMLButtonElement>;
+  triggerRefs: Map<string, React.RefObject<HTMLButtonElement>>;
 } | null>(null);
 
 export function useNavigationMenu() {
@@ -34,11 +34,11 @@ function NavigationMenuProvider({
   setActiveId,
   children,
 }: NavigationMenuProviderProps) {
-  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const triggerRefs = React.useRef<Map<string, React.RefObject<HTMLButtonElement>>>(new Map());
 
   return (
     <NavigationMenuContext.Provider
-      value={{ open, onOpenChange, activeId, setActiveId, triggerRef }}
+      value={{ open, onOpenChange, activeId, setActiveId, triggerRefs: triggerRefs.current }}
     >
       {children}
     </NavigationMenuContext.Provider>
@@ -95,7 +95,8 @@ export interface NavigationMenuTriggerProps extends React.ButtonHTMLAttributes<H
 }
 
 export function NavigationMenuTrigger({ id, onClick, className, children, ...props }: NavigationMenuTriggerProps) {
-  const { open, onOpenChange, activeId, setActiveId, triggerRef } = useNavigationMenu();
+  const { open, onOpenChange, activeId, setActiveId, triggerRefs } = useNavigationMenu();
+  const ref = React.useRef<HTMLButtonElement>(null);
   const isActive = activeId === id;
 
   const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -104,9 +105,18 @@ export function NavigationMenuTrigger({ id, onClick, className, children, ...pro
     onClick?.(e);
   };
 
+  // トリガーごとに個別の参照を保持し、コンテンツが対応するトリガーの位置を参照できるようにする
+  React.useEffect(() => {
+    if (id === undefined) return;
+    triggerRefs.set(id, ref);
+    return () => {
+      triggerRefs.delete(id);
+    };
+  }, [id]);
+
   return (
     <button
-      ref={triggerRef}
+      ref={ref}
       id={id}
       type="button"
       onClick={handleClick}
@@ -143,18 +153,24 @@ export function NavigationMenuContent({
   children,
   ...props
 }: NavigationMenuContentProps) {
-  const { open, onOpenChange, setActiveId, activeId, triggerRef } =
+  const { open, onOpenChange, setActiveId, activeId, triggerRefs } =
     useNavigationMenu();
   const contentRef = React.useRef<HTMLUListElement>(null);
   const [position, setPosition] = React.useState({ top: 0, left: 0 });
+  const wasOpenRef = React.useRef(false);
 
   // メニュー内リンク（id を持つ）を矢印キーで移動できるよう ID 一覧を収集
   const menuItemIds = React.useMemo(() => {
     return React.Children.toArray(children)
       .filter((c): c is React.ReactElement => React.isValidElement(c))
-      .map((li) => {
+      .map((item) => {
+        // NavigationMenuLink 自身が id を持つ直接の子の場合
+        if (typeof item.props.id === "string") {
+          return item.props.id;
+        }
+        // ラッパー要素（NavigationMenuItem など）内のリンクから id を取得
         const link =
-          React.isValidElement(li.props.children) ? (li.props.children as React.ReactElement) : null;
+          React.isValidElement(item.props.children) ? (item.props.children as React.ReactElement) : null;
         return link && typeof link.props.id === "string" ? link.props.id : null;
       })
       .filter((id): id is string => !!id);
@@ -166,6 +182,13 @@ export function NavigationMenuContent({
       onClose?.();
       return;
     }
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (activeId) {
+        document.getElementById(activeId)?.click();
+      }
+      return;
+    }
     if (!menuItemIds.length) return;
     if (e.key === "ArrowDown" || e.key === "ArrowRight") {
       e.preventDefault();
@@ -174,14 +197,20 @@ export function NavigationMenuContent({
     } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
       e.preventDefault();
       const current = menuItemIds.indexOf(activeId ?? "");
-      setActiveId(menuItemIds[(current - 1 + menuItemIds.length) % menuItemIds.length]);
+      const nextIndex =
+        current < 0 ? menuItemIds.length - 1 : (current - 1 + menuItemIds.length) % menuItemIds.length;
+      setActiveId(menuItemIds[nextIndex]);
     }
   };
 
   React.useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      wasOpenRef.current = false;
+      return;
+    }
     // トリガー位置に基づいてコンテンツを配置する（sideOffset / align / alignOffset を反映）
-    const triggerRect = triggerRef.current?.getBoundingClientRect();
+    const triggerRef = activeId == null ? undefined : triggerRefs.get(activeId);
+    const triggerRect = triggerRef?.current?.getBoundingClientRect();
     const contentRect = contentRef.current?.getBoundingClientRect();
     let top = 0;
     let left = 0;
@@ -215,7 +244,11 @@ export function NavigationMenuContent({
 
     document.addEventListener("keydown", handleEscape);
     document.addEventListener("click", handleClick);
-    contentRef.current?.focus();
+    // コンテンツへのフォーカス移動は、初回オープン時だけ実行する
+    if (!wasOpenRef.current) {
+      contentRef.current?.focus();
+    }
+    wasOpenRef.current = true;
     return () => {
       document.removeEventListener("keydown", handleEscape);
       document.removeEventListener("click", handleClick);

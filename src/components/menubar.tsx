@@ -175,6 +175,8 @@ export function MenubarContent({
   const { open, onOpenChange, setActiveId, activeId, triggerRef } = useMenubar();
   const contentRef = React.useRef<HTMLUListElement>(null);
   const [position, setPosition] = React.useState({ top: 0, left: 0 });
+  // 親の再描画で effect が再実行されてもフォーカスを ul に戻さないよう、初回オープン時だけフォーカスを移動する。
+  const wasOpenRef = React.useRef(false);
 
   // メニュー項目（id を持つ li）を矢印キーで移動できるよう ID 一覧を収集
   const menuItemIds = React.useMemo(() => {
@@ -191,6 +193,13 @@ export function MenubarContent({
       return;
     }
     if (!menuItemIds.length) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      // 矢印キーで選んだ項目を Enter／Space で実行する。
+      const el = document.getElementById(activeId ?? "");
+      el?.click();
+      return;
+    }
     if (e.key === "ArrowDown" || e.key === "ArrowRight") {
       e.preventDefault();
       const current = menuItemIds.indexOf(activeId ?? "");
@@ -198,7 +207,9 @@ export function MenubarContent({
     } else if (e.key === "ArrowUp" || e.key === "ArrowLeft") {
       e.preventDefault();
       const current = menuItemIds.indexOf(activeId ?? "");
-      setActiveId(menuItemIds[(current - 1 + menuItemIds.length) % menuItemIds.length]);
+      // 未選択状態では末尾の項目を選択する。
+      const nextIndex = current < 0 ? menuItemIds.length - 1 : (current - 1 + menuItemIds.length) % menuItemIds.length;
+      setActiveId(menuItemIds[nextIndex]);
     }
   };
 
@@ -226,6 +237,12 @@ export function MenubarContent({
       left = Math.max(0, Math.min(left, window.innerWidth - (contentRect?.width ?? 0)));
     }
     setPosition({ top, left });
+
+    // 初回オープン時にだけフォーカスを移動する（親の再描画で ul にフォーカスを戻さない）。
+    if (!wasOpenRef.current) {
+      wasOpenRef.current = true;
+      contentRef.current?.focus();
+    }
 
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
